@@ -2,26 +2,15 @@
 
 import asyncio
 import time
-from dataclasses import dataclass
 
 import httpx
 
 from loadtest.latency_report import LatencyReport, LatencySample
-from loadtest.load_test_accounts import LoadTestCredential
+from loadtest.load_test_credential import LoadTestCredential
+from loadtest.load_test_options import LoadTestOptions
 
 LOGIN_ENDPOINT = "POST /auth/login"
 TOKEN_ENDPOINT = "GET /auth/me"
-
-
-@dataclass(frozen=True)
-class LoadTestOptions:
-    """How the load is applied."""
-
-    base_url: str
-    validation_rounds: int
-    login_batch_size: int
-    login_batch_pause_seconds: float
-    is_tls_verified: bool
 
 
 class AuthLoadTest:

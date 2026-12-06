@@ -64,7 +64,6 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | Upload RFP use case (Figure 3.27) | `backend/app/services/rfp_upload_service.py`, `backend/app/services/rfp_parsing_service.py` | `RfpUploadService.upload()`, `RfpParsingService.parse()` |
 | Rule files (OPS-5) | `backend/app/infrastructure/rule_config.py` | `RuleConfig` |
 | Project.generateChecklist() (Figure 3.28) | `backend/app/services/checklist_service.py` | `ChecklistService.generate()` |
-| LLMClient.extractJson() | `backend/app/ai/llm_client.py` | `LLMClient.extract_json()` |
 | Checklist extraction (D11) | `backend/app/ai/checklist_extractor.py` | `ChecklistExtractor.extract()`, `chunks()` |
 | ChecklistItem.create() | `backend/app/domain/checklist_item.py` | `ChecklistItem.create()` |
 | ChecklistItem.markCollected() | `backend/app/domain/checklist_item.py`, `backend/app/services/checklist_service.py` | `ChecklistItem.mark_collected()`, `ChecklistService.collect()` |
@@ -88,3 +87,19 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | DocumentExporter | `backend/app/infrastructure/document_exporter.py` | `DocumentExporter.compliance_matrix()` |
 | (OPS-3, not a designed class) token budget rule | `backend/app/domain/token_budget.py` | `TokenBudget.is_exhausted()`, `crosses_warning()`, `period_start()` |
 | (OPS-3, not a designed class) token usage recording | `backend/app/services/ai_usage_service.py` | `AiUsageService.ensure_available()`, `record()` |
+| RFPSection.classify() | `backend/app/ai/section_classifier.py`, `backend/app/services/rfp_parsing_service.py` | `SectionClassifier.classify()` (batched for all sections of a document); the result is stored on each `RFPSection` by `RfpParsingService` |
+| RFPSection.extractEntities() | `backend/app/ai/entity_extractor.py`, `backend/app/ai/rfp_analysis_pipeline.py` | `EntityExtractor.extract_entities()` per technical section (stage 2) |
+| EntityExtractor.modalVerbOf() | `backend/app/ai/entity_extractor.py` | `EntityExtractor.modal_verb_of()` (FR-2.2) |
+
+## Not built in Phase 1
+
+These designed classes and operations belong to modules or requirements outside Phase 1, so no code exists for them (PROMPT scope; CLAUDE.md "no stubs"):
+Task, Notification (send/markRead), Template, BOQTemplate, ResponsibilityTemplate, EvaluationSheet, ScoringCriterion, Proposal, ProposalSection, Review, KnowledgeDocument, KnowledgeChunk, BOQ, BOQLine, ResponsibilityMatrix, ResponsibilityRow, HLDDiagram, NetworkDevice, SubmissionPackage, SubmissionFile, ReadinessIssue, DiagramRenderer; `Project.generateTasks()`, `Project.getTraceability()` (FR-9.7), `Requirement.checkVagueOrDuplicate()` (FR-1.11), `LLMClient.generate()`, `VectorStore.upsert()/query()/delete()` (FR-9.4, Module 11), `NotificationService.push()` (Module 18), `DocumentExporter.toDocx()/toZip()` (Modules 6 and 10), `FileVault.delete()` (Phase 1 never deletes vault files, FR-9.2).
+
+## Tooling outside the design (not designed classes)
+
+| Purpose | Files |
+|---|---|
+| QUA-1–QUA-3 benchmark harness | `backend/evaluation/` – `EvaluationCli`, `SectionExporter`, `ClassificationEvaluation`, `ChecklistEvaluation`, `RuleRatingEvaluation`, `ClassificationMetrics`, `ChecklistMatcher`, `ChecklistMatch`, `ConfusionMatrixChart`, `LabelColumn`, `BenchmarkCsv`, `ResultsFolder`, `RunMetadata` |
+| PER-4 load test | `backend/loadtest/` – `LoadTestCommand`, `AuthLoadTest`, `LoadTestOptions`, `LoadTestAccounts`, `LatencyReport`, `LatencySample` |
+| Shared document-name key (FR-2.1, QUA-2) | `backend/app/domain/document_name.py` – `DocumentName.key()` |

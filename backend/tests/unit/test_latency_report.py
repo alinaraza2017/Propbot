@@ -1,6 +1,7 @@
 """Statistics of the PER-4 load test."""
 
-from loadtest.latency_report import LatencyReport, LatencySample
+from loadtest.latency_report import LatencyReport
+from loadtest.latency_sample import LatencySample
 
 
 def test_endpoint_passes_only_when_every_request_succeeds_within_the_limit_per_4():

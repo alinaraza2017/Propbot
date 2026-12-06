@@ -2,16 +2,8 @@
 
 import statistics
 from collections import defaultdict
-from dataclasses import dataclass
 
-
-@dataclass(frozen=True)
-class LatencySample:
-    """One measured request."""
-
-    endpoint: str
-    milliseconds: float
-    status_code: int
+from loadtest.latency_sample import LatencySample
 
 
 class LatencyReport:

@@ -11,9 +11,10 @@ from pathlib import Path
 
 from app.api.app_container import AppContainer
 from app.core.settings import get_settings
-from loadtest.auth_load_test import AuthLoadTest, LoadTestOptions
+from loadtest.auth_load_test import AuthLoadTest
 from loadtest.latency_report import LatencyReport
 from loadtest.load_test_accounts import LoadTestAccounts
+from loadtest.load_test_options import LoadTestOptions
 
 
 class LoadTestCommand:

@@ -15,7 +15,85 @@ CLAUDE.md section 8.
 - Compliance matrix (FR-3.1–FR-3.10, Figures 3.30/3.31, D7–D10): the engineer adds up to three proposed models. A model found in the organisation's specification database (loaded by the import command) brings a confirmed parameter table; any other model needs an OEM datasheet PDF, from which `DatasheetParameterExtractor` reads table rows (PyMuPDF `find_tables`) and "label: value" lines, marking values that are exactly "number + known unit" as confident. The engineer edits and confirms the parameters on W-13; the run is refused while any parameter is unconfirmed. `ComplianceService.run()` then rates every accepted requirement for every model: requirements with a constraint (numeric/boolean, parsed at extraction time by D7 patterns) are evaluated by `Constraint.evaluate()` after unit normalisation; descriptive requirements go through `EvidenceMatcher` – one batched text-embedding-3-small call for all requirement texts and passages, cosine top-5 per model in NumPy, one batched cross-encoder rerank, sigmoid to 0–1, rating by thresholds. All rows are computed first and then replace the old ones in one transaction; overrides are carried over. The matrix shows the percentage per model and NC rows in red with "Disqualification risk"; the engineer can override any rating with a mandatory note and export the matrix to .xlsx in /Approved.
 
 ## 2. Algorithms
-(filled in M9)
+
+### Algorithm 1 – Zero-shot section classification (FR-1.3, D3)
+`SectionClassifier.classify()` in `backend/app/ai/section_classifier.py`; label wording in `backend/config/section_labels.json`.
+
+Input: the sections produced by the splitter, each with a heading and a body; the five categories C = {technical, commercial, financial, legal, presales} with one descriptive wording w(c) each; the hypothesis template H = "This section of a telecom tender document is about {}."; the limits `input_chars` (1 200), `max_tokens` (256) and `batch_size` (16).
+Output: for every section, one category and its confidence score (0–1).
+
+1. If there are no sections, return an empty list.
+2. Load facebook/bart-large-mnli as a transformers `zero-shot-classification` pipeline on the CPU (once, then cached in memory).
+3. For each section s:
+   1. text ← heading(s) + newline + body(s).
+   2. Keep the first `input_chars` characters of text, tokenise them and keep at most `max_tokens` tokens; decode back to text x(s).
+4. For every input x(s) and every category c, form the premise–hypothesis pair (x(s), H with w(c) inserted). The pairs are processed in batches of `batch_size`.
+5. For each pair, the NLI model gives logits for contradiction, neutral and entailment; take the entailment logit e(s, c).
+6. For each section, apply softmax over the five entailment logits: p(c | s) = exp(e(s, c)) / Σ_c' exp(e(s, c')).
+7. category(s) ← argmax_c p(c | s); confidence(s) ← max_c p(c | s).
+8. Return [(category(s), confidence(s))] in section order.
+
+After classification, the engineer can re-label any section (FR-1.8); the correction is stored and audited.
+
+### Algorithm 2 – Rule-based compliance evaluation with unit normalisation, and the compliance percentage (FR-3.3, FR-3.4, D7, D8)
+`ConstraintParser.parse()`, `Constraint.evaluate()`, `Constraint.normalise()`, `Specification.value_of()` and `ComplianceMatrix.percentage()` in `backend/app/domain/`; units in `backend/config/unit_table.json`.
+
+Input: a requirement sentence r; a confirmed specification S of one proposed model (parameters with label, value, unit, optional flag); the unit table U (alias → unit with dimension and factor to the dimension's base unit); the tolerance τ (`PROPBOT_PC_TOLERANCE`, 0.10).
+Output: a rating in {FC, PC, NC} with reason and evidence; per model, the compliance percentage.
+
+Constraint extraction (done once, when requirements are extracted):
+1. Search r for a number directly followed by a unit alias of U. If found:
+   1. Look in the 40 characters before the number for an operator phrase ("at least", "minimum", "≥", "not exceed", …); if none is found, use the default operator of the unit's dimension (for example ≤ for latency, ≥ otherwise).
+   2. The parameter is the words right after the value (when no operator was found before it) or the words before the operator, cut at stop words and units.
+   3. Return Constraint(parameter, operator, value, unit).
+2. Else, if r contains a boolean cue (support, comply, compliant, capable, equipped with, provide, include) and a configured feature phrase (for example "dual power supply" → redundant power supply), return Constraint(feature, boolean).
+3. Else return none: the requirement is descriptive and is rated by Algorithm 3.
+
+Evaluation of a constraint k against S:
+4. If k is boolean:
+   1. Find the parameter of S whose label best overlaps k.parameter (Jaccard overlap of significant words); if there is none, return NC "parameter missing".
+   2. If the parameter is optional, or its value mentions optional/licence/add-on/module, return PC.
+   3. If the value is true, yes, supported, included, available or a positive number, return FC; otherwise return NC.
+5. Otherwise (numeric) normalise k: convert k.value from k.unit to the base unit of its dimension: value_base = value × factor(unit) / factor(base).
+6. Candidates ← parameters of S whose unit has the same dimension and whose value is numeric.
+7. Choose the candidate with the highest word overlap with k.parameter. If the best overlap is 0, accept it only when it is the only candidate of that dimension; otherwise return NC "parameter missing".
+8. Convert the chosen value to the base unit: actual = value × factor(unit) / factor(base).
+9. Compute the relative shortfall g:
+   - for ≥: g = (required − actual) / |required|
+   - for ≤: g = (actual − required) / |required|
+   - for =: g = |actual − required| / |required|
+   (when required = 0 the absolute difference is used).
+10. If g ≤ 0, rating ← FC; else if g ≤ τ, rating ← PC; else rating ← NC.
+11. If rating = FC but the parameter is optional (only through a module or licence), rating ← PC.
+12. Return the rating, the reason ("Required ≥ 480 Gbps; the model provides 460 Gbps. Short by 4.2 %, within the 10 % tolerance.") and the evidence (specification parameter, datasheet page when known).
+
+Compliance percentage of a model m (FR-3.4):
+13. Let R_m be the rows of m (one per accepted requirement), with the engineer's override applied where present.
+14. If R_m is empty, the percentage is undefined (shown as "–").
+15. Otherwise percentage(m) = (#FC + 0.5 × #PC) / |R_m| × 100, rounded to one decimal.
+
+### Algorithm 3 – Descriptive requirement matching with retrieval and reranking (FR-3.9, FR-3.10, D9)
+`ModelPassageSource`, `PassageSplitter`, `EvidenceMatcher.match()`, `Reranker.score()` and `ComplianceRow.rate_by_evidence()`.
+
+Input: the descriptive accepted requirements q_1 … q_n (no constraint); for each compared model m, its datasheet text per page and its specification parameters; settings chunk size 600, overlap 80, top-k 5, reranker batch 32, thresholds θ_FC = 0.70, θ_PC = 0.50, θ_review = 0.50.
+Output: for each (q_i, m), a rating, the evidence passage, the match score and the needs-review flag.
+
+1. For each model m, build its passages P_m:
+   1. Split each datasheet page with RecursiveCharacterTextSplitter (600 characters, 80 overlap); reference "Datasheet p.N".
+   2. Add every specification parameter as the text "label: value unit"; reference "Specification".
+2. Embed all requirement texts and all passages of all models together with text-embedding-3-small (one request list, sent in API calls of at most 256 texts); L2-normalise every vector.
+3. Similarity matrix Sim = Q · Pᵀ (cosine similarity, because the vectors are normalised).
+4. For each requirement q_i and each model m: candidates C(i, m) ← the k = 5 passages of P_m with the highest Sim(q_i, p).
+5. Rerank all candidate pairs (q_i, p) of all requirements and models in one call to cross-encoder/ms-marco-MiniLM-L-6-v2 (batch size 32), which returns a raw relevance logit z.
+6. score(q_i, p) = σ(z) = 1 / (1 + e^(−z)).
+7. best(i, m) ← the candidate with the highest score.
+8. Rate each (q_i, m):
+   1. If m has no passage (best is none): rating ← NC, reason "No datasheet passage was found", needs_review ← true.
+   2. Otherwise, with s = score(best): rating ← FC if s ≥ θ_FC; PC if θ_PC ≤ s < θ_FC; NC if s < θ_PC.
+   3. evidence ← reference · "passage text"; match_score ← s; needs_review ← (s < θ_review).
+9. Record the embedding tokens against the organisation, project and feature "compliance_matching" (OPS-3).
+
+All rows of Algorithms 2 and 3 are computed before anything is stored; the previous matrix is then replaced in one transaction, and a failure leaves it unchanged (REL-6).
 
 ## 3. Models used
 | Model | Version | Where | Purpose | Key parameters |
@@ -83,6 +161,7 @@ Results: not yet available. They depend on the team's labelled benchmark set (se
 | sentence-transformers 3.3.1 | Cross-encoder wrapper | Passage reranking (FR-3.9) | `CrossEncoder(model, device="cpu", cache_dir=…)`, `CrossEncoder.predict(pairs, batch_size, activation_fct=Identity())` |
 | langchain-text-splitters 0.3.4 | Text splitting | Datasheet passages (FR-3.9, D9) | `RecursiveCharacterTextSplitter(chunk_size, chunk_overlap).split_text` |
 | NumPy 1.26.4 | Array maths | Cosine similarity and top-k of passages (D9) | `np.asarray`, `np.linalg.norm`, matrix product, `np.argsort` |
+| httpx 0.28.1 | HTTP client | Container health check (OPS-2) and the PER-4 load test | `httpx.get`, `httpx.AsyncClient.post/get` |
 | python-dateutil 2.9.0 | Date parsing | Closing date and time (FR-1.9) | `dateutil.parser.parse(…, dayfirst=True, fuzzy=True)` |
 
 ## 7. REST API endpoints
@@ -172,4 +251,11 @@ The application is then at `https://<server>:8443`. The first start downloads th
 PER-4 load test: `docker compose exec backend python -m loadtest --org-id <uuid> --output /var/log/propbot/loadtest` (see `backend/loadtest/README.md`). Only numbers from its `summary.json` are reported.
 
 ## 9. Deviations and decisions
-See `decisions.md`.
+All decisions are in `decisions.md`: D1–D15 from the kickoff, I1–I64 taken during implementation (I63 was merged into I8), each marked "taken" or "needs team confirmation". The main differences from the approved design are:
+- Data model: operational columns were added beyond the data dictionary (I1, I2). Proposed models belong to the organisation rather than to one project (I45).
+- Out-of-phase steps left out: the Notification step of Figures 3.30/3.46 (Module 18) and the EvaluationSheet step of Figure 3.28 (Module 4). The project-status guard "[submission package stored]" is not checked because Module 10 is out of scope (I3).
+- Screens that differ from their mockups: W-05 (I20), W-06/W-09 layout (I38), W-11 bulk upload and banner (I43), W-14 one rating column per model (I51), W-25 similar projects (I21), W-26 columns (I22), W-34 (I13), W-36 without "Reactivate" (I12), W-37 with a name field (I11).
+- Access: an extra permission `view_project_timeline` (I24); Read-only users start on the vault search (I25); a project is created by uploading its RFP (I27).
+- Libraries: shadcn/ui components written by hand in the Tailwind v3 style (I7); PyMuPDF draws the evaluation PNG instead of a plotting library (I8); the spaCy model is installed with `spacy download` (I6).
+- Fixes found in hardening: client IP behind nginx (I55); tuning variables passed to the container (I56).
+- Open for the team: the PER-4 result on the reference server and the bcrypt cost (I58), the evaluation definitions (I59–I62), and all other rows marked "needs team confirmation".

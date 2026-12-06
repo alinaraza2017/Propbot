@@ -2,20 +2,12 @@
 
 import secrets
 import uuid
-from dataclasses import dataclass
 
 from app.domain.role import Role
 from app.domain.user import User
 from app.infrastructure.database import Database
 from app.security.password_hasher import PasswordHasher
-
-
-@dataclass(frozen=True)
-class LoadTestCredential:
-    """Email and password of one temporary load-test user."""
-
-    email: str
-    password: str
+from loadtest.load_test_credential import LoadTestCredential
 
 
 class LoadTestAccounts:

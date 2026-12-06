@@ -84,4 +84,30 @@
 - Built: `backend/evaluation/` with `python -m evaluation export-sections | qua1 | qua2 | qua3`. It uses the production splitter, zero-shot classifier, checklist pipeline (stage 1 + GPT-4o-mini extractor) and the rule path (ConstraintParser → `Constraint.evaluate`). Each measurement writes a timestamped results folder with `run.json` (input hashes, model names and revisions, package versions, rule-file hashes, summary), CSV tables and a confusion-matrix PNG for QUA-1 and QUA-3. Input formats and the matching rule are in `backend/evaluation/README.md`.
 - Tests: `unit/test_evaluation_metrics.py` (metrics, matching rule, QUA-1 and QUA-3 runners with synthetic fixtures), `integration/test_evaluation_harness.py` (QUA-2 runner through the container pipeline with fakes, export and QUA-3 through the CLI, invalid input) – 157 tests pass; ruff clean.
 - No measurement has been run: the labelled benchmark set is team data (see "Waiting for team data"). The confusion-matrix layout was checked with a rendered sample in the session scratchpad only; it is not a result.
-- Decisions: I59–I64.
+- Decisions: I59–I62, I64; I8 extended (PNG drawing).
+
+## M9 Chapter-4 notes – done
+
+- `chapter4_notes.md` now covers every CLAUDE.md section 8 item:
+  - methodology
+  - the three core algorithms in numbered pseudocode, checked line by line against the code:
+    - zero-shot section classification (FR-1.3)
+    - rule-based compliance evaluation with unit normalisation and the compliance percentage (FR-3.3, FR-3.4)
+    - descriptive matching with retrieval and reranking (FR-3.9, FR-3.10)
+  - models
+  - evaluation procedure and definitions
+  - security techniques
+  - external APIs/SDKs
+  - REST endpoints, checked against the 50 routes of the application
+  - deployment
+  - a summary of the deviations
+- `class_mapping.md` was completed:
+  - added `RFPSection.classify()`, `RFPSection.extractEntities()` and `EntityExtractor.modalVerbOf()`
+  - removed a duplicate row
+  - added a list of the designed classes and operations not built in Phase 1
+  - added the tooling outside the design (harness, load test)
+- Self-review fixes:
+  - the load-test files now hold one class each
+  - the remaining multi-class files are logged as I65
+  - duplicate decision I63 was merged into I8
+- Tests: 157 pass. ruff and ESLint are clean.
