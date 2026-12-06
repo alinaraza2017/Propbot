@@ -1,6 +1,5 @@
 """Submission checklist extraction with GPT-4o-mini and spaCy (Figure 3.28, D11)."""
 
-import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Final
@@ -12,9 +11,9 @@ from app.ai.entity_extractor import EntityExtractor
 from app.ai.found_checklist_item import FoundChecklistItem
 from app.ai.llm_client import LLMClient
 from app.ai.llm_result import LLMResult
+from app.domain.document_name import DocumentName
 from app.domain.section_category import SectionCategory
 
-_NAME_NOISE: Final = re.compile(r"[^a-z0-9]+")
 _INSTRUCTIONS: Final = (
     "You read part of a telecom tender (RFP). List every document the bidder must or may submit with the bid "
     "(certificates, forms, securities, letters, proposals, CVs, references, catalogues). Use only documents the "
@@ -99,7 +98,7 @@ class ChecklistExtractor:
 
     @staticmethod
     def _merge(merged: dict[str, FoundChecklistItem], item: FoundChecklistItem) -> None:
-        key = _NAME_NOISE.sub(" ", item.document_name.lower()).strip()
+        key = DocumentName.key(item.document_name)
         if not key:
             return
         known = merged.get(key)

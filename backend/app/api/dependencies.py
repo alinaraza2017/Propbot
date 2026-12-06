@@ -6,7 +6,6 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.ai.checklist_extractor import ChecklistExtractor
 from app.api.app_container import AppContainer
 from app.core.errors import AuthenticationError
 from app.domain.permission import Permission
@@ -194,16 +193,14 @@ def get_checklist_service(
     usage: AiUsageService = Depends(get_ai_usage_service),
 ) -> ChecklistService:
     """Build the checklist service; each endpoint checks its own permission (FR-2.1-FR-2.7)."""
-    settings = container.settings
-    extractor = ChecklistExtractor(
-        container.llm_client,
-        container.entity_extractor,
-        container.checklist_rules,
-        settings.checklist_chunk_chars,
-        settings.checklist_parallel_calls,
-    )
     return ChecklistService(
-        session, actor, extractor, container.upload_validator, container.file_vault, container.clock, usage
+        session,
+        actor,
+        container.build_checklist_extractor(),
+        container.upload_validator,
+        container.file_vault,
+        container.clock,
+        usage,
     )
 
 

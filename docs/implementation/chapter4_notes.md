@@ -27,7 +27,23 @@ CLAUDE.md section 8.
 | en_core_web_trf | spaCy 3.8.3 | local CPU (SI-5) | NER (CARDINAL/QUANTITY/DATE/TIME), sentence split, lemmas and dependency parse; EntityRuler (`overwrite_ents`, before `ner`) for EQUIPMENT and PROTOCOL phrases (FR-1.4, FR-1.5, FR-1.9, FR-1.10) | patterns from `config/equipment_patterns.json`, token `LOWER` match |
 
 ## 4. Evaluation
-(filled in M8)
+The harness in `backend/evaluation/` measures QUA-1 to QUA-3 with the production components (splitter, zero-shot classifier, checklist extractor, ConstraintParser and `Constraint.evaluate`). It never creates labels or results. Full instructions and input formats are in `backend/evaluation/README.md`.
+
+| Step | Command | Input (from the team) | Output |
+|---|---|---|---|
+| Section export | `python -m evaluation export-sections <rfps…> --output sections.csv` | benchmark RFPs (PDF/DOCX) | CSV with an empty `category` column to label |
+| QUA-1 | `python -m evaluation qua1 sections.csv` | labelled sections | accuracy, macro-F1, per-category precision/recall/F1/support, sections and RFPs tested, `confusion_matrix.csv`/`.png`, `predictions.csv` |
+| QUA-2 | `python -m evaluation qua2 --rfp-dir rfps --answer-key answer_key.csv` | RFPs and answer key (`rfp_file, document_name`) | recall and precision per RFP, means, pooled values, RFPs meeting the targets, tokens used, `items.csv` |
+| QUA-3 | `python -m evaluation qua3 --cases cases.csv --specifications specs.csv` | labelled cases and specifications | agreement over rule-evaluated cases, cases not parsed as a constraint, `cases.csv`, confusion matrix |
+
+Every run writes `<results-dir>/<UTC timestamp>-qua1|qua2|qua3/run.json` with the input file hashes, model names and downloaded revisions, package versions, rule-file hashes and the summary. Numbers in Chapter 4 are copied only from these files.
+
+Definitions used:
+- Accuracy = correct / sections tested. Per-category recall = correct in the category / labelled in the category. Macro-F1 = mean F1 over the categories that occur in labels or predictions; a category with no correct prediction scores 0.
+- QUA-2 matching: names are compared after `DocumentName.key()` (lower case; every run of characters other than letters and digits becomes one space). An answer-key entry may list alternatives with `|`. Matching is one-to-one in answer-key order. Recall = matched / answer-key entries, precision = matched / extracted items, both per RFP (targets 0.90 and 0.80).
+- QUA-3 agreement = ratings equal to the label / rule-evaluated cases. Cases that the parser does not turn into a constraint are reported separately.
+
+Results: not yet available. They depend on the team's labelled benchmark set (see progress.md, "Waiting for team data").
 
 ## 5. Security techniques
 - Secrets only in environment variables; the API refuses to start with a JWT key shorter than 32 characters (SEC-6).
@@ -57,7 +73,7 @@ CLAUDE.md section 8.
 | smtplib (Python 3.11) | SMTP client | Invitation and reset emails | `smtplib.SMTP.send_message` |
 | chromadb-client 0.5.23 | ChromaDB HTTP client | One collection per organisation | `HttpClient.get_or_create_collection` |
 | email-validator 2.2.0 | Address validation | Request validation via Pydantic `EmailStr` | `EmailStr` |
-| PyMuPDF 1.25.1 | PDF library | Raw text with font size and bold flag (FR-1.2); datasheet text and tables (FR-3.2) | `fitz.open(stream=…)`, `Page.get_text("dict")`, `Page.get_text("text")`, `Page.find_tables()` |
+| PyMuPDF 1.25.1 | PDF library | Raw text with font size and bold flag (FR-1.2); datasheet text and tables (FR-3.2); confusion-matrix PNG of the benchmark harness (QUA-1, QUA-3) | `fitz.open(stream=…)`, `Page.get_text("dict")`, `Page.get_text("text")`, `Page.find_tables()`, `Document.new_page`, `Page.draw_rect`, `Page.insert_textbox`, `Page.get_pixmap(dpi).save` |
 | python-docx 1.1.2 | Word library | Paragraph text, heading styles and tables (FR-1.2) | `docx.Document`, `Paragraph.style.name`, `Table.rows` |
 | LangGraph 0.2.60 | Graph orchestration | Two-stage parsing pipeline with parallel stage-2 branches | `StateGraph`, `add_node`, `add_edge(START/END)`, `compile().invoke()` |
 | transformers 4.47.1 | Hugging Face pipelines | Zero-shot classification (FR-1.3) | `transformers.pipeline("zero-shot-classification", model=…, device=-1)` |

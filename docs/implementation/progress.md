@@ -78,3 +78,10 @@
 - Tests: `unit/test_token_budget.py`, `integration/test_token_budget_api.py` (OPS-3), `integration/test_rbac_matrix.py` (SEC-1, SEC-3, FR-12.2, FR-13.1), `unit/test_latency_report.py` (PER-4) – 147 tests pass; ruff and ESLint clean; Vite build passes.
 - Not verified here: `docker compose up` itself (Docker is not available in the build environment). The compose file was checked as YAML and against `.env.example`.
 - Decisions: I52–I58.
+
+## M8 Evaluation harness – done
+
+- Built: `backend/evaluation/` with `python -m evaluation export-sections | qua1 | qua2 | qua3`. It uses the production splitter, zero-shot classifier, checklist pipeline (stage 1 + GPT-4o-mini extractor) and the rule path (ConstraintParser → `Constraint.evaluate`). Each measurement writes a timestamped results folder with `run.json` (input hashes, model names and revisions, package versions, rule-file hashes, summary), CSV tables and a confusion-matrix PNG for QUA-1 and QUA-3. Input formats and the matching rule are in `backend/evaluation/README.md`.
+- Tests: `unit/test_evaluation_metrics.py` (metrics, matching rule, QUA-1 and QUA-3 runners with synthetic fixtures), `integration/test_evaluation_harness.py` (QUA-2 runner through the container pipeline with fakes, export and QUA-3 through the CLI, invalid input) – 157 tests pass; ruff clean.
+- No measurement has been run: the labelled benchmark set is team data (see "Waiting for team data"). The confusion-matrix layout was checked with a rendered sample in the session scratchpad only; it is not a result.
+- Decisions: I59–I64.

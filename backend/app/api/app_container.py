@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import openai
 
+from app.ai.checklist_extractor import ChecklistExtractor
 from app.ai.client_format_detector import ClientFormatDetector
 from app.ai.closing_date_extractor import ClosingDateExtractor
 from app.ai.datasheet_parameter_extractor import DatasheetParameterExtractor
@@ -102,6 +103,7 @@ class AppContainer:
         )
         # Models are loaded on first use, so building the pipeline here is cheap.
         self.entity_extractor = EntityExtractor(lambda: spacy_factory.load(settings.spacy_model), self.unit_table)
+        self.section_classifier = classifier
         self.rfp_pipeline = self.build_rfp_pipeline(classifier, self.entity_extractor)
         datasheet_reader = DatasheetReader()
         self.datasheet_reader = datasheet_reader
@@ -116,6 +118,16 @@ class AppContainer:
             ),
         )
         self.document_exporter = DocumentExporter()
+
+    def build_checklist_extractor(self) -> ChecklistExtractor:
+        """The checklist extractor over the current LLM client and spaCy wrapper (FR-2.1, D11)."""
+        return ChecklistExtractor(
+            self.llm_client,
+            self.entity_extractor,
+            self.checklist_rules,
+            self.settings.checklist_chunk_chars,
+            self.settings.checklist_parallel_calls,
+        )
 
     def build_rfp_pipeline(
         self, classifier: SectionClassifier, entity_extractor: EntityExtractor
