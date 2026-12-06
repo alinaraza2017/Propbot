@@ -14,6 +14,7 @@ from app.api.routers import (
     audit_log_router,
     auth_router,
     checklist_router,
+    compliance_router,
     health_router,
     organisation_router,
     project_router,
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None, container: AppContainer | None 
         project_router,
         requirement_router,
         checklist_router,
+        compliance_router,
         vault_router,
     ):
         app.include_router(router.router)

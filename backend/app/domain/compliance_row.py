@@ -97,3 +97,16 @@ class ComplianceRow(Base):
         self.overridden_by = user_id
         self.overridden_at = now
         return previous
+
+    @property
+    def is_overridden(self) -> bool:
+        """True when the engineer replaced the computed rating (FR-3.6)."""
+        return self.overridden_by is not None
+
+    def keep_override(self, previous: "ComplianceRow") -> None:
+        """Carry an engineer's override of the same requirement and model into a new run. Implements FR-3.6."""
+        if previous.is_overridden:
+            self.rating = previous.rating
+            self.justification = previous.justification
+            self.overridden_by = previous.overridden_by
+            self.overridden_at = previous.overridden_at

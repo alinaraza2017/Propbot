@@ -34,6 +34,11 @@ export class ApiClient {
     return this._send({ method: "put", url: path, data: body });
   }
 
+  /** Sends a DELETE request and returns the response body. */
+  _delete(path) {
+    return this._send({ method: "delete", url: path });
+  }
+
   /** Sends a multipart POST request built from a plain object; File values become file parts. */
   _postForm(path, fields) {
     const form = new FormData();

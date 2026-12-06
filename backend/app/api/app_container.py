@@ -6,12 +6,17 @@ import openai
 
 from app.ai.client_format_detector import ClientFormatDetector
 from app.ai.closing_date_extractor import ClosingDateExtractor
+from app.ai.datasheet_parameter_extractor import DatasheetParameterExtractor
+from app.ai.datasheet_reader import DatasheetReader
 from app.ai.delivery_scope_detector import DeliveryScopeDetector
 from app.ai.document_text_extractor import DocumentTextExtractor
 from app.ai.embedding_client import EmbeddingClient
 from app.ai.entity_extractor import EntityExtractor
+from app.ai.evidence_matcher import EvidenceMatcher
 from app.ai.llm_client import LLMClient
+from app.ai.passage_splitter import PassageSplitter
 from app.ai.requirement_extractor import RequirementExtractor
+from app.ai.reranker import Reranker
 from app.ai.rfp_analysis_pipeline import RfpAnalysisPipeline
 from app.ai.section_classifier import SectionClassifier
 from app.ai.section_splitter import SectionSplitter
@@ -19,7 +24,10 @@ from app.ai.spacy_pipeline_factory import SpacyPipelineFactory
 from app.core.clock import Clock
 from app.core.settings import Settings
 from app.domain.constraint_parser import ConstraintParser
+from app.domain.evidence_thresholds import EvidenceThresholds
+from app.domain.rating_policy import RatingPolicy
 from app.infrastructure.database import Database
+from app.infrastructure.document_exporter import DocumentExporter
 from app.infrastructure.file_vault import FileVault
 from app.infrastructure.malware_scanner import MalwareScanner
 from app.infrastructure.notification_service import NotificationService
@@ -90,6 +98,19 @@ class AppContainer:
         # Models are loaded on first use, so building the pipeline here is cheap.
         self.entity_extractor = EntityExtractor(lambda: spacy_factory.load(settings.spacy_model), self.unit_table)
         self.rfp_pipeline = self.build_rfp_pipeline(classifier, self.entity_extractor)
+        datasheet_reader = DatasheetReader()
+        self.datasheet_reader = datasheet_reader
+        self.datasheet_extractor = DatasheetParameterExtractor(datasheet_reader, self.unit_table)
+        self.passage_splitter = PassageSplitter(settings.passage_chunk_chars, settings.passage_chunk_overlap)
+        reranker = Reranker(settings.reranker_model, settings.model_cache_dir, settings.reranker_batch_size)
+        self.evidence_matcher = EvidenceMatcher(self.embedding_client, reranker, settings.retrieval_top_k)
+        self.rating_policy = RatingPolicy(
+            settings.pc_tolerance,
+            EvidenceThresholds(
+                settings.descriptive_fc_threshold, settings.descriptive_pc_threshold, settings.needs_review_threshold
+            ),
+        )
+        self.document_exporter = DocumentExporter()
 
     def build_rfp_pipeline(
         self, classifier: SectionClassifier, entity_extractor: EntityExtractor

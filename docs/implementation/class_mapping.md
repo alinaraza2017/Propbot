@@ -71,3 +71,18 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | ChecklistItem mandatory change (FR-2.2) | `backend/app/domain/checklist_item.py`, `backend/app/services/checklist_service.py` | `ChecklistItem.set_mandatory()`, `ChecklistService.set_mandatory()` |
 | Custom checklist item (FR-2.7) | `backend/app/services/checklist_service.py` | `ChecklistService.add_custom()` |
 | Upload rejection audit (SEC-9, FR-15.1) | `backend/app/services/audited_upload_validator.py` | `AuditedUploadValidator.validate()` |
+| Specification.loadFromDatabase() | `backend/app/services/specification_service.py`, `backend/app/services/specification_import_service.py` | `SpecificationService.add_model()`, `SpecificationImportService.import_records()` |
+| Specification.extractFromDatasheet(file) | `backend/app/ai/datasheet_parameter_extractor.py`, `backend/app/services/specification_service.py` | `DatasheetParameterExtractor.extract()`, `SpecificationService.upload_datasheet()` |
+| Specification.confirm(user) | `backend/app/domain/specification.py`, `backend/app/services/specification_service.py` | `Specification.confirm()`, `confirm_parameter()`, `SpecificationService.confirm()` |
+| Specification.valueOf() | `backend/app/domain/specification.py` | `Specification.value_of()` |
+| ComplianceMatrix.run() (Figures 3.30, 3.31) | `backend/app/services/compliance_service.py` | `ComplianceService.run()` |
+| ComplianceMatrix.percentage(model) | `backend/app/domain/compliance_matrix.py` | `ComplianceMatrix.percentage()` |
+| ComplianceMatrix.proposedEquipment() | `backend/app/infrastructure/repositories/compliance_matrix_repository.py` | `ComplianceMatrixRepository.models()` |
+| ComplianceMatrix.exportXlsx() | `backend/app/services/compliance_export_service.py`, `backend/app/infrastructure/document_exporter.py` | `ComplianceExportService.export()`, `DocumentExporter.compliance_matrix()` |
+| ComplianceRow.rateByRule() | `backend/app/domain/compliance_row.py` | `ComplianceRow.rate_by_rule()` |
+| ComplianceRow.rateByEvidence() | `backend/app/domain/compliance_row.py`, `backend/app/ai/evidence_matcher.py` | `ComplianceRow.rate_by_evidence()`, `EvidenceMatcher.match()` |
+| ComplianceRow.override() | `backend/app/domain/compliance_row.py`, `backend/app/services/compliance_service.py` | `ComplianceRow.override()`, `ComplianceService.override()` |
+| Constraint.evaluate() / normalise() | `backend/app/domain/constraint.py` | `Constraint.evaluate()`, `Constraint.normalise()` |
+| EmbeddingClient.embed(texts) | `backend/app/ai/embedding_client.py` | `EmbeddingClient.embed()` |
+| Reranker.rerank(query, passages) | `backend/app/ai/reranker.py` | `Reranker.score()` (batched pairs) |
+| DocumentExporter | `backend/app/infrastructure/document_exporter.py` | `DocumentExporter.compliance_matrix()` |

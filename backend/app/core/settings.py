@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     classifier_model: str = "facebook/bart-large-mnli"
     spacy_model: str = "en_core_web_trf"
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_batch_size: int = 32
     classifier_batch_size: int = 16
     classifier_max_tokens: int = 256
     classifier_input_chars: int = 1200

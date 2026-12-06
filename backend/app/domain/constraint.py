@@ -19,7 +19,7 @@ BOOLEAN_OPERATOR: Final = "boolean"
 _TRUE_WORDS: Final = frozenset(
     {"yes", "true", "supported", "support", "native", "included", "standard", "available", "y"}
 )
-_OPTIONAL_WORDS: Final = ("optional", "licence", "license", "add-on", "module")
+OPTIONAL_WORDS: Final = ("optional", "licence", "license", "add-on", "module")
 
 
 def _gap_at_least(actual: float, required: float) -> float:
@@ -94,7 +94,7 @@ class Constraint(Base):
         if match is None:
             return self._missing()
         text = str(match.value).strip().lower()
-        if match.is_optional or any(word in text for word in _OPTIONAL_WORDS):
+        if match.is_optional or any(word in text for word in OPTIONAL_WORDS):
             return RuleOutcome(
                 Rating.PC, f"'{self.parameter}' is met only through an optional module or licence.", _evidence(match)
             )

@@ -44,3 +44,25 @@ class ProposedModel(Base):
         self.spec_confirmed = specification.is_confirmed
         self.confirmed_by = user_id if self.spec_confirmed else None
         self.confirmed_at = now if self.spec_confirmed else None
+
+    @property
+    def display_name(self) -> str:
+        """Vendor and model number, e.g. "Cisco C9300-48P"."""
+        return f"{self.vendor} {self.model_number}"
+
+    @property
+    def is_from_database(self) -> bool:
+        """True when the specification comes from the internal specification database (FR-3.2)."""
+        return self.spec_source == SpecSource.DATABASE
+
+    def attach_datasheet(self, datasheet_path: str, parameters: dict) -> None:
+        """Replace the specification by parameters extracted from an uploaded datasheet; they start unconfirmed.
+
+        Implements FR-3.2.
+        """
+        self.spec_source = SpecSource.DATASHEET
+        self.datasheet_path = datasheet_path
+        self.spec_parameters = parameters
+        self.spec_confirmed = False
+        self.confirmed_by = None
+        self.confirmed_at = None

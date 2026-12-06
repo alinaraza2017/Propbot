@@ -12,6 +12,7 @@ CLAUDE.md section 8.
   2. Stage 2 (four parallel branches from START): entities of technical sections, delivery scope of the technical text, requirement sentences of technical and presales sections, closing-date candidates of the full text. All results are written in one transaction; each requirement is parsed into a constraint (D7); the project search vector is rebuilt; the run is audited with its timings. Any exception rolls back and marks the document Failed with a readable reason; "Retry parsing" deletes the partial sections and starts again.
   The engineer then corrects categories (W-07), confirms the closing date (W-08) and decides on each requirement (W-09); every correction is audited.
 - Submission checklist (FR-2.1–FR-2.5, FR-2.7, Figure 3.28, D11): after parsing, "Generate Checklist" sends the section text to GPT-4o-mini in chunks of whole sections (≈ 12 000 characters, each section marked `[§n] heading`), up to 4 calls in parallel. Each call uses OpenAI structured output with a Pydantic schema (document name, mandatory, team, requesting sentence, section number); the prompt forbids documents the text does not request. Every returned item is then checked by rules: the modal verb of the requesting sentence (spaCy tag `MD` / phrase match) decides mandatory (shall/must/should/required to) or optional (may); the responsible team follows the section's category; items with the same normalised name are merged. Items, token usage and the audit record are stored in one transaction. Tick-off is one click, optionally with a file that passes the upload checks and is saved to /Drafts; each change returns the live counters.
+- Compliance matrix (FR-3.1–FR-3.10, Figures 3.30/3.31, D7–D10): the engineer adds up to three proposed models. A model found in the organisation's specification database (loaded by the import command) brings a confirmed parameter table; any other model needs an OEM datasheet PDF, from which `DatasheetParameterExtractor` reads table rows (PyMuPDF `find_tables`) and "label: value" lines, marking values that are exactly "number + known unit" as confident. The engineer edits and confirms the parameters on W-13; the run is refused while any parameter is unconfirmed. `ComplianceService.run()` then rates every accepted requirement for every model: requirements with a constraint (numeric/boolean, parsed at extraction time by D7 patterns) are evaluated by `Constraint.evaluate()` after unit normalisation; descriptive requirements go through `EvidenceMatcher` – one batched text-embedding-3-small call for all requirement texts and passages, cosine top-5 per model in NumPy, one batched cross-encoder rerank, sigmoid to 0–1, rating by thresholds. All rows are computed first and then replace the old ones in one transaction; overrides are carried over. The matrix shows the percentage per model and NC rows in red with "Disqualification risk"; the engineer can override any rating with a mandatory note and export the matrix to .xlsx in /Approved.
 
 ## 2. Algorithms
 (filled in M9)
@@ -21,6 +22,8 @@ CLAUDE.md section 8.
 |---|---|---|---|---|
 | facebook/bart-large-mnli | Hugging Face Hub, transformers 4.47.1 `pipeline("zero-shot-classification")` | local CPU (SI-5) | Section classification into the five categories (FR-1.3) | hypothesis "This section of a telecom tender document is about {}.", 5 descriptive labels, input = heading + first 1 200 chars cut to 256 tokens, batch size 16, top label wins, its score stored as `confidence` |
 | gpt-4o-mini | OpenAI API, openai 1.58.1 | cloud | Structured extraction of submission documents for the checklist (FR-2.1) | `beta.chat.completions.parse` with a Pydantic `response_format`, timeout 60 s, one retry, ≈ 12 000 characters per call, 4 parallel calls; tokens recorded per organisation/project/feature in `ai_usage` |
+| text-embedding-3-small | OpenAI API, openai 1.58.1 | cloud | Embeddings of descriptive requirements and datasheet passages (FR-3.9) | 1536 dimensions, batches of 256 texts, cosine similarity in memory, top-k 5 per model |
+| cross-encoder/ms-marco-MiniLM-L-6-v2 | sentence-transformers 3.3.1 `CrossEncoder` | local CPU (SI-5) | Reranking of candidate evidence passages (FR-3.9) | raw logit → sigmoid (0–1), batch size 32; FC ≥ 0.70, PC ≥ 0.50, else NC; needs review < 0.50 or no passage |
 | en_core_web_trf | spaCy 3.8.3 | local CPU (SI-5) | NER (CARDINAL/QUANTITY/DATE/TIME), sentence split, lemmas and dependency parse; EntityRuler (`overwrite_ents`, before `ner`) for EQUIPMENT and PROTOCOL phrases (FR-1.4, FR-1.5, FR-1.9, FR-1.10) | patterns from `config/equipment_patterns.json`, token `LOWER` match |
 
 ## 4. Evaluation
@@ -51,12 +54,16 @@ CLAUDE.md section 8.
 | smtplib (Python 3.11) | SMTP client | Invitation and reset emails | `smtplib.SMTP.send_message` |
 | chromadb-client 0.5.23 | ChromaDB HTTP client | One collection per organisation | `HttpClient.get_or_create_collection` |
 | email-validator 2.2.0 | Address validation | Request validation via Pydantic `EmailStr` | `EmailStr` |
-| PyMuPDF 1.25.1 | PDF library | Raw text with font size and bold flag (FR-1.2) | `fitz.open(stream=…)`, `Page.get_text("dict")` |
+| PyMuPDF 1.25.1 | PDF library | Raw text with font size and bold flag (FR-1.2); datasheet text and tables (FR-3.2) | `fitz.open(stream=…)`, `Page.get_text("dict")`, `Page.get_text("text")`, `Page.find_tables()` |
 | python-docx 1.1.2 | Word library | Paragraph text, heading styles and tables (FR-1.2) | `docx.Document`, `Paragraph.style.name`, `Table.rows` |
 | LangGraph 0.2.60 | Graph orchestration | Two-stage parsing pipeline with parallel stage-2 branches | `StateGraph`, `add_node`, `add_edge(START/END)`, `compile().invoke()` |
 | transformers 4.47.1 | Hugging Face pipelines | Zero-shot classification (FR-1.3) | `transformers.pipeline("zero-shot-classification", model=…, device=-1)` |
 | spaCy 3.8.3 | NLP library | NER, EntityRuler, dependency parse (FR-1.4, FR-1.5) | `spacy.load`, `nlp.add_pipe("entity_ruler")`, `Doc.ents`, `Doc.sents`, `Token.dep_`, `Token.lemma_` |
-| openai 1.58.1 | OpenAI Python SDK | GPT-4o-mini structured JSON extraction (FR-2.1) and health check | `OpenAI(timeout=60, max_retries=1)`, `client.beta.chat.completions.parse(model, messages, response_format)`, `client.models.retrieve` |
+| openai 1.58.1 | OpenAI Python SDK | GPT-4o-mini structured JSON extraction (FR-2.1), text-embedding-3-small embeddings (FR-3.9) and health check | `OpenAI(timeout=60, max_retries=1)`, `client.beta.chat.completions.parse(model, messages, response_format)`, `client.embeddings.create(model, input)`, `client.models.retrieve` |
+| openpyxl 3.1.5 | Excel library | Formatted compliance matrix export (FR-3.7) | `Workbook`, `PatternFill`, `Font`, `Alignment`, `Worksheet.freeze_panes`, `Workbook.save` |
+| sentence-transformers 3.3.1 | Cross-encoder wrapper | Passage reranking (FR-3.9) | `CrossEncoder(model, device="cpu", cache_dir=…)`, `CrossEncoder.predict(pairs, batch_size, activation_fct=Identity())` |
+| langchain-text-splitters 0.3.4 | Text splitting | Datasheet passages (FR-3.9, D9) | `RecursiveCharacterTextSplitter(chunk_size, chunk_overlap).split_text` |
+| NumPy 1.26.4 | Array maths | Cosine similarity and top-k of passages (D9) | `np.asarray`, `np.linalg.norm`, matrix product, `np.argsort` |
 | python-dateutil 2.9.0 | Date parsing | Closing date and time (FR-1.9) | `dateutil.parser.parse(…, dayfirst=True, fuzzy=True)` |
 
 ## 7. REST API endpoints
@@ -102,6 +109,15 @@ CLAUDE.md section 8.
 | POST | /projects/{project_id}/checklist/items | Presales Engineer | FR-2.7 |
 | PUT | /projects/{project_id}/checklist/items/{item_id}/mandatory | Presales Engineer | FR-2.2 |
 | POST | /projects/{project_id}/checklist/items/{item_id}/collection (multipart, optional file) | Presales Engineer | FR-2.5, SEC-9 |
+| GET | /projects/{project_id}/compliance | all organisation roles | FR-3.4, FR-3.5, FR-3.8, FR-3.10 |
+| POST | /projects/{project_id}/compliance/models | Presales Engineer | FR-3.1, FR-3.2, FR-3.8 |
+| DELETE | /projects/{project_id}/compliance/models/{model_id} | Presales Engineer | FR-3.8 |
+| POST | /projects/{project_id}/compliance/models/{model_id}/datasheet (multipart) | Presales Engineer | FR-3.2, SEC-9 |
+| PUT | /projects/{project_id}/compliance/models/{model_id}/parameters/{parameter_key} | Presales Engineer | FR-3.2 |
+| POST | /projects/{project_id}/compliance/models/{model_id}/confirmation | Presales Engineer | FR-3.2 |
+| POST | /projects/{project_id}/compliance/runs | Presales Engineer (AI rate limited) | FR-3.3, FR-3.4, FR-3.9, FR-3.10, REL-5, REL-6, PER-2 |
+| PUT | /projects/{project_id}/compliance/rows/{row_id}/rating | Presales Engineer | FR-3.6 |
+| POST | /projects/{project_id}/compliance/export | Presales Engineer | FR-3.7 |
 
 ## 8. Deployment
 (filled in M7)

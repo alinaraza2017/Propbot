@@ -11,15 +11,18 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.ai.entity_extractor import EntityExtractor
+from app.ai.evidence_matcher import EvidenceMatcher
 from app.api.app_container import AppContainer
 from app.core.settings import Settings
 from app.infrastructure.migration_runner import MigrationRunner
 from app.main import create_app
 from app.security.file_signature import FileSignature
 from app.security.upload_validator import UploadValidator
+from tests.fakes.fake_embedding_client import FakeEmbeddingClient
 from tests.fakes.fake_llm_client import FakeLLMClient
 from tests.fakes.fake_malware_scanner import FakeMalwareScanner
 from tests.fakes.fake_notification_service import FakeNotificationService
+from tests.fakes.fake_reranker import FakeReranker
 from tests.fakes.fake_section_classifier import FakeSectionClassifier
 from tests.fakes.fake_vector_store import FakeVectorStore
 from tests.support.account_factory import AccountFactory
@@ -96,6 +99,7 @@ def container(settings: Settings, clean_database: None) -> Iterator[AppContainer
         FakeSectionClassifier(), app_container.entity_extractor
     )
     app_container.llm_client = FakeLLMClient()
+    app_container.evidence_matcher = EvidenceMatcher(FakeEmbeddingClient(), FakeReranker(), settings.retrieval_top_k)
     yield app_container
     app_container.database.engine.dispose()
 

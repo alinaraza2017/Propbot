@@ -85,10 +85,14 @@ class Specification:
 
     def passages(self) -> list[str]:
         """Parameter rows written as text, used as evidence passages when no datasheet text exists (FR-3.9)."""
-        return [
-            f"{entry['label']}: {entry['value']} {entry.get('unit') or ''}".strip()
-            for entry in self._parameters.values()
-        ]
+        return [f"{entry['label']}: {Specification.value_text(entry)}" for entry in self._parameters.values()]
+
+    @staticmethod
+    def value_text(entry: Mapping[str, Any]) -> str:
+        """Value and unit as written for people, e.g. "640 Gbps" rather than "640.0 Gbps"."""
+        value = entry["value"]
+        shown = f"{value:g}" if isinstance(value, float) else str(value)
+        return f"{shown} {entry.get('unit') or ''}".strip()
 
     def _entry(self, key: str) -> dict[str, Any]:
         if key not in self._parameters:
@@ -107,7 +111,7 @@ class Specification:
         value = entry["value"]
         if wanted_unit is not None:
             value = unit_table.convert(float(value), unit_table.unit_of(entry["unit"]), wanted_unit)
-        raw = f"{entry['value']} {entry.get('unit') or ''}".strip()
+        raw = Specification.value_text(entry)
         return SpecMatch(key, entry["label"], value, raw, bool(entry.get("is_optional")), entry.get("page"))
 
     @staticmethod

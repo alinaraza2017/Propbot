@@ -1,6 +1,7 @@
 import { AuditApi } from "@/api/AuditApi";
 import { AuthApi } from "@/api/AuthApi";
 import { ChecklistApi } from "@/api/ChecklistApi";
+import { ComplianceApi } from "@/api/ComplianceApi";
 import { OrganisationApi } from "@/api/OrganisationApi";
 import { ProjectApi } from "@/api/ProjectApi";
 import { RequirementApi } from "@/api/RequirementApi";
@@ -21,5 +22,6 @@ export class ApiRegistry {
     this.rfp = new RfpApi(session);
     this.requirements = new RequirementApi(session);
     this.checklist = new ChecklistApi(session);
+    this.compliance = new ComplianceApi(session);
   }
 }

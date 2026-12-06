@@ -4,7 +4,9 @@ import argparse
 import getpass
 import os
 import sys
+import uuid
 from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 
@@ -14,7 +16,10 @@ from app.core.errors import PropBotError
 from app.core.logging_setup import LoggingSetup
 from app.core.settings import Settings, get_settings
 from app.infrastructure.migration_runner import MigrationRunner
+from app.infrastructure.rule_config import RuleConfig
+from app.infrastructure.specification_file_reader import SpecificationFileReader
 from app.services.auth_service import AuthService
+from app.services.specification_import_service import SpecificationImportService
 
 _PASSWORD_VARIABLE = "PROPBOT_SUPER_ADMIN_PASSWORD"
 
@@ -30,6 +35,7 @@ class PropBotCli:
             "download-models": self._download_models,
             "healthcheck": self._healthcheck,
             "create-super-admin": self._create_super_admin,
+            "import-specifications": self._import_specifications,
         }
 
     def run(self, argv: list[str]) -> int:
@@ -42,6 +48,11 @@ class PropBotCli:
         super_admin = subparsers.add_parser("create-super-admin", help="create the platform Super Admin (D15)")
         super_admin.add_argument("--email", required=True)
         super_admin.add_argument("--name", required=True)
+        specifications = subparsers.add_parser(
+            "import-specifications", help="load the internal specification database from CSV or JSON (D10)"
+        )
+        specifications.add_argument("file", type=Path)
+        specifications.add_argument("--org-id", required=True, type=uuid.UUID)
         arguments = parser.parse_args(argv)
         return self._commands[arguments.command](arguments)
 
@@ -73,6 +84,19 @@ class PropBotCli:
                 print(error.detail, file=sys.stderr)
                 return 1
         print(f"Super Admin {arguments.email} created.")
+        return 0
+
+    def _import_specifications(self, arguments: argparse.Namespace) -> int:
+        unit_table = RuleConfig(self._settings.config_dir).unit_table()
+        database = AppContainer(self._settings).database
+        try:
+            records = SpecificationFileReader().read(arguments.file)
+            with database.session() as session:
+                count = SpecificationImportService(session, arguments.org_id, unit_table).import_records(records)
+        except PropBotError as error:
+            print(error.detail, file=sys.stderr)
+            return 1
+        print(f"{count} model specifications imported.")
         return 0
 
     def _healthcheck(self, _: argparse.Namespace) -> int:

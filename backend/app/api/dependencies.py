@@ -14,13 +14,17 @@ from app.domain.user import User
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
 from app.services.checklist_service import ChecklistService
+from app.services.compliance_export_service import ComplianceExportService
+from app.services.compliance_service import ComplianceService
 from app.services.health_service import HealthService
 from app.services.invitation_sender import InvitationSender
+from app.services.model_passage_source import ModelPassageSource
 from app.services.organisation_service import OrganisationService
 from app.services.project_service import ProjectService
 from app.services.rfp_analysis_service import RfpAnalysisService
 from app.services.rfp_parsing_service import RfpParsingService
 from app.services.rfp_upload_service import RfpUploadService
+from app.services.specification_service import SpecificationService
 from app.services.user_service import UserService
 from app.services.vault_service import VaultService
 
@@ -187,3 +191,48 @@ def get_checklist_service(
     return ChecklistService(
         session, actor, extractor, container.upload_validator, container.file_vault, container.clock
     )
+
+
+def get_specification_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> SpecificationService:
+    """Build the specification service (FR-3.1, FR-3.2, FR-3.8)."""
+    return SpecificationService(
+        session,
+        actor,
+        container.datasheet_extractor,
+        container.unit_table,
+        container.upload_validator,
+        container.file_vault,
+        container.clock,
+        container.settings.max_models_per_matrix,
+    )
+
+
+def get_compliance_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> ComplianceService:
+    """Build the compliance service (FR-3.3-FR-3.6, FR-3.8-FR-3.10)."""
+    passage_source = ModelPassageSource(container.datasheet_reader, container.passage_splitter, container.file_vault)
+    return ComplianceService(
+        session,
+        actor,
+        container.evidence_matcher,
+        passage_source,
+        container.unit_table,
+        container.rating_policy,
+        container.clock,
+    )
+
+
+def get_compliance_export_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> ComplianceExportService:
+    """Build the matrix export service (FR-3.7)."""
+    return ComplianceExportService(session, actor, container.document_exporter, container.file_vault)

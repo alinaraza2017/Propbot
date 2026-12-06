@@ -55,7 +55,17 @@
 - Not verified here: real GPT-4o-mini answers (no OpenAI access from the build environment); QUA-2 checklist recall is measured with the M8 harness once the team supplies answer keys.
 - Decisions: I39–I44.
 
+## M6 Compliance matrix – done
+
+- Built: proposed models (up to 3 per project, FR-3.1, FR-3.8) with specifications from the internal database (import command) or extracted from an uploaded datasheet PDF and confirmed parameter by parameter (FR-3.2, D10); `ComplianceService.run()` following Figure 3.31 – rule-based FC/PC/NC with unit normalisation and the configurable 10 % tolerance (FR-3.3, D7, D8), descriptive matching with text-embedding-3-small, in-memory cosine top-k and the ms-marco cross-encoder (FR-3.9, D9), reason, evidence and needs-review flag on every row (FR-3.10); percentage per model (FR-3.4); NC disqualification-risk label (FR-3.5); override with mandatory justification, audited and kept across re-runs (FR-3.6); formatted .xlsx export with openpyxl into /Approved (FR-3.7); a failed run keeps the last saved matrix (REL-6); token usage per project/feature (OPS-3); audit records SPECIFICATION_CONFIRMED, COMPLIANCE_MATRIX_CREATION, COMPLIANCE_OVERRIDE, DOCUMENT_EXPORT.
+- Screens: W-13 Specification Retrieval, W-14 Compliance Matrix (inputs, per-model score, matrix, legend, export, Retry on failure), W-15 Override Compliance Rating; project tab "Compliance".
+- Try it: load models with `docker compose run --rm backend python -m app.cli import-specifications /path/specs.csv --org-id <org>`; accept requirements on the Requirements tab; Compliance tab → add up to three models → "Review specifications" (upload and confirm datasheets) → "Run Compliance Check" → override a rating → "Export to Excel".
+- Tests: `unit/test_compliance_rules.py` (FR-3.3–FR-3.6, FR-3.9, FR-3.10, D7), `unit/test_compliance_components.py` (FR-3.2, FR-3.7, FR-3.9, D10), `integration/test_compliance_api.py` (FR-3.1–FR-3.10, REL-5, REL-6, OPS-3, SEC-1, SEC-9, FR-12.2, PER-2 with 100 requirements × 3 models) – 136 tests pass; ruff and ESLint clean; browser smoke run of W-13, W-14, W-15 and the export without console errors.
+- Not verified here: the real cross-encoder and text-embedding-3-small (no model or OpenAI access in the build environment); PER-2 must be re-measured on the reference server – the run's `duration_seconds` is in the COMPLIANCE_MATRIX_CREATION audit record.
+- Decisions: I45–I51.
+
 ### Waiting for team data
 - Client format detection strings and heading patterns for PTCL, OGDCL, Zong and Telenor (`backend/config/client_formats.json`, FR-1.6).
 - Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
 - Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).
+- OEM datasheets (PDF) of the models the team proposes, to check the parameter extraction rules (D10).
