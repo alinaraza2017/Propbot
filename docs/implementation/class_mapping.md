@@ -86,3 +86,5 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | EmbeddingClient.embed(texts) | `backend/app/ai/embedding_client.py` | `EmbeddingClient.embed()` |
 | Reranker.rerank(query, passages) | `backend/app/ai/reranker.py` | `Reranker.score()` (batched pairs) |
 | DocumentExporter | `backend/app/infrastructure/document_exporter.py` | `DocumentExporter.compliance_matrix()` |
+| (OPS-3, not a designed class) token budget rule | `backend/app/domain/token_budget.py` | `TokenBudget.is_exhausted()`, `crosses_warning()`, `period_start()` |
+| (OPS-3, not a designed class) token usage recording | `backend/app/services/ai_usage_service.py` | `AiUsageService.ensure_available()`, `record()` |

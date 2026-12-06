@@ -5,6 +5,10 @@
 - Real client format patterns (detection strings and heading rules) for PTCL, OGDCL, Zong and Telenor → `backend/config/client_formats.json` (D2).
 - Specification CSV/JSON of the OEM models for the internal specification database → `python -m app.cli import-specifications <file>` (D10).
 - Labelled benchmark set (≥ 20 RFPs from ≥ 3 clients): section category labels, checklist answer keys and the QUA-3 rating CSV (M8).
+- Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
+- Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).
+- OEM datasheets (PDF) of the models the team proposes, to check the parameter extraction rules (D10).
+- PER-4 measurement on the reference server (`python -m loadtest`) and the bcrypt cost choice (decision I58).
 
 ## M0 Project setup – done
 
@@ -64,8 +68,13 @@
 - Not verified here: the real cross-encoder and text-embedding-3-small (no model or OpenAI access in the build environment); PER-2 must be re-measured on the reference server – the run's `duration_seconds` is in the COMPLIANCE_MATRIX_CREATION audit record.
 - Decisions: I45–I51.
 
-### Waiting for team data
-- Client format detection strings and heading patterns for PTCL, OGDCL, Zong and Telenor (`backend/config/client_formats.json`, FR-1.6).
-- Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
-- Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).
-- OEM datasheets (PDF) of the models the team proposes, to check the parameter extraction rules (D10).
+## M7 Hardening – done
+
+- OPS-3 token budget: `AiUsageService` records the tokens of every OpenAI call (checklist extraction, compliance matching) and checks the organisation's monthly budget before each AI request. At 100 % the request is refused with 429 while non-AI functions keep working; the call that first reaches 80 % emails the active Org Admins. The pure rules are in `TokenBudget` (calendar month in the local time zone).
+- REL-5: the Retry button on the checklist and compliance screens is shown only for errors that can be retried (server unreachable or 503); `useSubmit` exposes `isRetryable` from `ApiError`.
+- SEC-1, SEC-3: every endpoint was reviewed. The review is kept as `integration/test_rbac_matrix.py`: the permission of every route matches the reviewed table, each of the five roles gets 403 with only `detail` where it lacks the permission, and every project route answers 404 to another organisation. No gaps were found.
+- PER-4: `backend/loadtest` (20 temporary users of one organisation, concurrent sign-in batches and concurrent token validation, timestamped `summary.json` and `samples.csv`). In the development container, token validation passed at both bcrypt costs; sign-in with 10 simultaneous sign-ins failed at cost 12 (max 918.7 ms) and passed at cost 10 (max 247.9 ms). The team decision is logged as I58; the official measurement must be on the reference server.
+- OPS-4 fixes: uvicorn now trusts nginx's `X-Forwarded-For`, so the per-IP sign-in limit no longer applies to all users together (I55); every tuning variable of `.env.example` now reaches the backend container (I56); `PROPBOT_BCRYPT_ROUNDS` and `PROPBOT_AI_BUDGET_WARNING_RATIO` were added. Migrations already run automatically in the one-shot `migrate` container before the API starts. Chapter 4 notes section 8 (deployment) is written.
+- Tests: `unit/test_token_budget.py`, `integration/test_token_budget_api.py` (OPS-3), `integration/test_rbac_matrix.py` (SEC-1, SEC-3, FR-12.2, FR-13.1), `unit/test_latency_report.py` (PER-4) – 147 tests pass; ruff and ESLint clean; Vite build passes.
+- Not verified here: `docker compose up` itself (Docker is not available in the build environment). The compose file was checked as YAML and against `.env.example`.
+- Decisions: I52–I58.

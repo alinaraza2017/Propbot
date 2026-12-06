@@ -44,6 +44,9 @@ CLAUDE.md section 8.
 - Upload checks: size ≤ 50 MB, file signature must match the extension (PDF magic, PNG/JPG magic, Office ZIP with `word/document.xml` or `xl/workbook.xml`), ClamAV INSTREAM scan that fails closed, sanitised file name (SEC-9).
 - RFP uploads: same checks; rejected files are never stored and the rejection is audited (UPLOAD_REJECTED); RFP text is never written to the application log.
 - Audit: insert-only table enforced by grants; records written in the same transaction as the action (FR-15.1, FR-15.4).
+- Client address behind the proxy: nginx overwrites `X-Forwarded-For` with the real client address and uvicorn trusts it (`--proxy-headers`), so the per-IP sign-in limit counts each client rather than the nginx container (SEC-8, decision I55).
+- AI cost control: every OpenAI call's tokens are stored in `ai_usage` against organisation, project and feature. Each AI request first checks the organisation's usage in the current calendar month against `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`: at 100 % it is refused with HTTP 429 while non-AI endpoints keep working, and the call that first reaches 80 % emails the active Org Admins (OPS-3, decision I52). A per-user limit of 10 AI requests per minute applies as well (SEC-8).
+- RBAC review as a test: `test_rbac_matrix.py` reads the permission of every route from FastAPI's dependency tree, compares it with the reviewed table, and checks 403 for each of the five roles and 404 across organisations on every project route (SEC-1, SEC-3, decision I57).
 
 ## 6. External APIs/SDKs
 | Name and version | Description | Purpose | Endpoint / function / class used |
@@ -120,7 +123,37 @@ CLAUDE.md section 8.
 | POST | /projects/{project_id}/compliance/export | Presales Engineer | FR-3.7 |
 
 ## 8. Deployment
-(filled in M7)
+One `docker compose up` on a server with Docker Engine and the Compose plugin (OPS-4). Copy `.env.example` to `.env` and fill it in first.
+
+| Container | Image / build | Purpose | Ports | Volumes |
+|---|---|---|---|---|
+| db | `postgres:15-alpine` | PostgreSQL 15; `deploy/postgres/01-create-app-role.sh` creates the restricted `propbot_app` role on first start | internal 5432 | `pgdata` |
+| migrate | built from `backend/` (python:3.11-slim) | one-shot `python -m app.cli migrate`: Alembic upgrade as `propbot_owner`; the API starts only after it completes successfully | – | – |
+| backend | built from `backend/` (python:3.11-slim, CPU PyTorch 2.5.1, spaCy `en_core_web_trf`) | FastAPI with uvicorn; on start it downloads missing local models (bart-large-mnli, ms-marco cross-encoder) into the `models` volume; health check `python -m app.cli healthcheck` | internal 8000 | `vault`, `models`, `logs` |
+| frontend | built from `frontend/` (node:20-alpine build → `nginx:1.27-alpine`) | React build served by nginx, HTTPS (TLS 1.2+), `/api/` proxied to the backend; a self-signed certificate is generated when none is mounted | 8443 (HTTPS), 8080 (redirect) | `certs` |
+| chromadb | `chromadb/chroma:0.5.23` | vector store, collection per organisation | internal 8000 | `chroma` |
+| clamav | `clamav/clamav:1.4` | clamd malware scan of uploads | internal 3310 | `clamav` |
+| mailpit | `axllent/mailpit:v1.21` | local SMTP catcher for invitation, reset and budget emails (replace with a real SMTP server in production) | 8025 (web UI) | – |
+
+All long-running containers use `restart: unless-stopped`. An unhealthy backend stops PID 1 so that Docker restarts it (REL-1, OPS-2).
+
+Environment variables (names only; see `.env.example`):
+- Secrets (SEC-6): `PROPBOT_OWNER_DB_PASSWORD`, `PROPBOT_APP_DB_PASSWORD`, `PROPBOT_JWT_SECRET`, `PROPBOT_OPENAI_API_KEY`, `PROPBOT_SMTP_PASSWORD`.
+- Email: `PROPBOT_SMTP_HOST`, `PROPBOT_SMTP_PORT`, `PROPBOT_SMTP_USERNAME`, `PROPBOT_SMTP_USE_TLS`, `PROPBOT_PUBLIC_BASE_URL`.
+- Tuning (OPS-5): `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`, `PROPBOT_AI_BUDGET_WARNING_RATIO`, `PROPBOT_PC_TOLERANCE`, `PROPBOT_NEEDS_REVIEW_THRESHOLD`, `PROPBOT_DESCRIPTIVE_FC_THRESHOLD`, `PROPBOT_DESCRIPTIVE_PC_THRESHOLD`, `PROPBOT_RETRIEVAL_TOP_K`, `PROPBOT_PASSAGE_CHUNK_CHARS`, `PROPBOT_PASSAGE_CHUNK_OVERLAP`, `PROPBOT_CHECKLIST_CHUNK_CHARS`, `PROPBOT_CHECKLIST_PARALLEL_CALLS`, `PROPBOT_BCRYPT_ROUNDS`, `PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE`, `PROPBOT_AI_RATE_LIMIT_PER_MINUTE`.
+- Optional in the container environment: `PROPBOT_WORKERS` (uvicorn workers, default 1), `PROPBOT_FORWARDED_ALLOW_IPS` (default `*`). Every other field of `app/core/settings.py` can also be set as `PROPBOT_<FIELD_NAME>`.
+
+First start:
+
+```bash
+cp .env.example .env            # fill in the passwords, JWT secret and OpenAI key
+docker compose up -d --build
+docker compose exec backend python -m app.cli create-super-admin --email <email> --name "<name>"
+```
+
+The application is then at `https://<server>:8443`. The first start downloads the local models and the ClamAV signatures, so it takes longer than later starts.
+
+PER-4 load test: `docker compose exec backend python -m loadtest --org-id <uuid> --output /var/log/propbot/loadtest` (see `backend/loadtest/README.md`). Only numbers from its `summary.json` are reported.
 
 ## 9. Deviations and decisions
 See `decisions.md`.

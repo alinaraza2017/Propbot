@@ -22,5 +22,5 @@ testpaths = ["tests"]
 markers = ["integration: needs the PostgreSQL test database"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "evaluation"]
+known-first-party = ["app", "evaluation", "loadtest"]
 known-third-party = ["alembic"]

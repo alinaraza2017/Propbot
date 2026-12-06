@@ -11,6 +11,7 @@ from app.api.app_container import AppContainer
 from app.core.errors import AuthenticationError
 from app.domain.permission import Permission
 from app.domain.user import User
+from app.services.ai_usage_service import AiUsageService
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
 from app.services.checklist_service import ChecklistService
@@ -169,15 +170,28 @@ def get_rfp_analysis_service(
     return RfpAnalysisService(session, actor, container.constraint_parser, container.settings.local_timezone)
 
 
-def limit_ai_requests(user: User = Depends(get_current_user), container: AppContainer = Depends(get_container)) -> None:
-    """Count a request that calls the OpenAI API against the per-user limit. Implements SEC-8."""
+def get_ai_usage_service(
+    session: Session = Depends(get_session), container: AppContainer = Depends(get_container)
+) -> AiUsageService:
+    """Build the token usage and budget service (OPS-3)."""
+    return AiUsageService(session, container.token_budget, container.notifications, container.clock)
+
+
+def limit_ai_requests(
+    user: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+    usage: AiUsageService = Depends(get_ai_usage_service),
+) -> None:
+    """Refuse an OpenAI request over the per-user rate limit or the organisation's budget. Implements SEC-8, OPS-3."""
     container.ai_rate_limiter.hit(str(user.user_id))
+    usage.ensure_available(user.org_id)
 
 
 def get_checklist_service(
     session: Session = Depends(get_session),
     actor: User = Depends(get_current_user),
     container: AppContainer = Depends(get_container),
+    usage: AiUsageService = Depends(get_ai_usage_service),
 ) -> ChecklistService:
     """Build the checklist service; each endpoint checks its own permission (FR-2.1-FR-2.7)."""
     settings = container.settings
@@ -189,7 +203,7 @@ def get_checklist_service(
         settings.checklist_parallel_calls,
     )
     return ChecklistService(
-        session, actor, extractor, container.upload_validator, container.file_vault, container.clock
+        session, actor, extractor, container.upload_validator, container.file_vault, container.clock, usage
     )
 
 
@@ -215,6 +229,7 @@ def get_compliance_service(
     session: Session = Depends(get_session),
     actor: User = Depends(get_current_user),
     container: AppContainer = Depends(get_container),
+    usage: AiUsageService = Depends(get_ai_usage_service),
 ) -> ComplianceService:
     """Build the compliance service (FR-3.3-FR-3.6, FR-3.8-FR-3.10)."""
     passage_source = ModelPassageSource(container.datasheet_reader, container.passage_splitter, container.file_vault)
@@ -226,6 +241,7 @@ def get_compliance_service(
         container.unit_table,
         container.rating_policy,
         container.clock,
+        usage,
     )
 
 

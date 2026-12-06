@@ -10,12 +10,10 @@ from app.ai.evidence_matcher import EvidenceMatcher
 from app.ai.ranked_passage import RankedPassage
 from app.core.clock import Clock
 from app.core.errors import ConflictError
-from app.domain.ai_usage import AiUsage
 from app.domain.audit_action import AuditAction
 from app.domain.compliance_matrix import ComplianceMatrix
 from app.domain.compliance_report import ComplianceReport
 from app.domain.compliance_row import ComplianceRow
-from app.domain.project import Project
 from app.domain.proposed_model import ProposedModel
 from app.domain.rating import Rating
 from app.domain.rating_policy import RatingPolicy
@@ -27,6 +25,7 @@ from app.infrastructure.repositories.compliance_matrix_repository import Complia
 from app.infrastructure.repositories.compliance_row_repository import ComplianceRowRepository
 from app.infrastructure.repositories.project_repository import ProjectRepository
 from app.infrastructure.repositories.requirement_repository import RequirementRepository
+from app.services.ai_usage_service import AiUsageService
 from app.services.audit_service import AuditService
 from app.services.compliance_report_builder import ComplianceReportBuilder
 from app.services.model_passage_source import ModelPassageSource
@@ -54,6 +53,7 @@ class ComplianceService:
         unit_table: UnitTable,
         policy: RatingPolicy,
         clock: Clock,
+        usage: AiUsageService,
     ) -> None:
         """Bind the service to the request's session, the signed-in user and its collaborators."""
         self._session = session
@@ -63,6 +63,7 @@ class ComplianceService:
         self._unit_table = unit_table
         self._policy = policy
         self._clock = clock
+        self._usage = usage
         self._projects = ProjectRepository(session, actor.org_id)
         self._matrices = ComplianceMatrixRepository(session, actor.org_id)
         self._rows = ComplianceRowRepository(session, actor.org_id)
@@ -103,7 +104,7 @@ class ComplianceService:
         self._rows.delete_for(matrix.matrix_id)
         self._session.add_all(rows)
         matrix.updated_at = self._clock.now()
-        self._record_usage(project, evidence.tokens)
+        self._usage.record(project, COMPLIANCE_FEATURE, self._matcher.model, evidence.tokens)
         self._audit.record(
             self._actor,
             AuditAction.COMPLIANCE_MATRIX_CREATION,
@@ -193,15 +194,3 @@ class ComplianceService:
             "nc_count": sum(1 for row in rows if row.rating == Rating.NC),
             "duration_seconds": round(time.perf_counter() - started, 2),
         }
-
-    def _record_usage(self, project: Project, tokens: int) -> None:
-        if tokens:
-            self._session.add(
-                AiUsage(
-                    org_id=project.org_id,
-                    project_id=project.project_id,
-                    feature=COMPLIANCE_FEATURE,
-                    model=self._matcher.model,
-                    tokens=tokens,
-                )
-            )

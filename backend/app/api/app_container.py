@@ -1,6 +1,7 @@
 """Composition root: builds the long-lived collaborators once per application."""
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import openai
 
@@ -26,6 +27,7 @@ from app.core.settings import Settings
 from app.domain.constraint_parser import ConstraintParser
 from app.domain.evidence_thresholds import EvidenceThresholds
 from app.domain.rating_policy import RatingPolicy
+from app.domain.token_budget import TokenBudget
 from app.infrastructure.database import Database
 from app.infrastructure.document_exporter import DocumentExporter
 from app.infrastructure.file_vault import FileVault
@@ -66,6 +68,9 @@ class AppContainer:
         self.vector_store = VectorStore(settings.chroma_host, settings.chroma_port)
         self.file_vault = FileVault(settings.vault_root)
         self.notifications = NotificationService(settings)
+        self.token_budget = TokenBudget(
+            settings.ai_monthly_token_budget, settings.ai_budget_warning_ratio, ZoneInfo(settings.local_timezone)
+        )
         self.malware_scanner = MalwareScanner(
             settings.clamav_host, settings.clamav_port, settings.clamav_timeout_seconds
         )

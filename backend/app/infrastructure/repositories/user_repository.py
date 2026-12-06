@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 
 from app.domain.audit_action import AuditAction
 from app.domain.audit_log import AuditLog
+from app.domain.role import Role
 from app.domain.user import User
 from app.infrastructure.repositories.org_scoped_repository import OrgScopedRepository
 
@@ -29,3 +30,8 @@ class UserRepository(OrgScopedRepository[User]):
             .order_by(User.created_at)
         )
         return list(self._session.execute(statement).tuples())
+
+    def active_org_admins(self) -> list[User]:
+        """Active Org Admins of the organisation, who receive budget warnings (OPS-3)."""
+        statement = self._select().where(User.role == Role.ORG_ADMIN, User.is_active.is_(True))
+        return list(self._session.scalars(statement))

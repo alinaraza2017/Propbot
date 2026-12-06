@@ -82,7 +82,8 @@ export function ChecklistPage() {
         <Alert
           tone="error"
           action={
-            totalCount === 0 && (
+            totalCount === 0 &&
+            change.isRetryable && (
               <Button variant="destructive" size="sm" onClick={generate} disabled={change.isSubmitting}>
                 Retry
               </Button>

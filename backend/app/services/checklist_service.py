@@ -8,11 +8,9 @@ from app.ai.checklist_extractor import ChecklistExtractor
 from app.ai.checklist_section import ChecklistSection
 from app.core.clock import Clock
 from app.core.errors import ConflictError
-from app.domain.ai_usage import AiUsage
 from app.domain.audit_action import AuditAction
 from app.domain.checklist_item import ChecklistItem
 from app.domain.parse_status import ParseStatus
-from app.domain.project import Project
 from app.domain.team import Team
 from app.domain.user import User
 from app.domain.vault_folder import VaultFolder
@@ -23,6 +21,7 @@ from app.infrastructure.repositories.rfp_document_repository import RfpDocumentR
 from app.infrastructure.repositories.rfp_section_repository import RfpSectionRepository
 from app.security.file_kind import FileKind
 from app.security.upload_validator import UploadValidator
+from app.services.ai_usage_service import AiUsageService
 from app.services.audit_service import AuditService
 from app.services.audited_upload_validator import AuditedUploadValidator
 
@@ -47,6 +46,7 @@ class ChecklistService:
         validator: UploadValidator,
         vault: FileVault,
         clock: Clock,
+        usage: AiUsageService,
     ) -> None:
         """Bind the service to the request's session, the signed-in user and its collaborators."""
         self._session = session
@@ -55,6 +55,7 @@ class ChecklistService:
         self._validator = AuditedUploadValidator(session, actor, validator)
         self._vault = vault
         self._clock = clock
+        self._usage = usage
         self._items = ChecklistItemRepository(session, actor.org_id)
         self._projects = ProjectRepository(session, actor.org_id)
         self._audit = AuditService(session)
@@ -82,7 +83,7 @@ class ChecklistService:
                     project_id, item.document_name, item.is_mandatory, item.team, False, item.source_sentence
                 )
             )
-        self._record_usage(project, tokens)
+        self._usage.record(project, CHECKLIST_FEATURE, self._extractor.model, tokens)
         self._audit.record(
             self._actor,
             AuditAction.CHECKLIST_GENERATION,
@@ -143,14 +144,3 @@ class ChecklistService:
         )
         self._session.commit()
         return item
-
-    def _record_usage(self, project: Project, tokens: int) -> None:
-        self._session.add(
-            AiUsage(
-                org_id=project.org_id,
-                project_id=project.project_id,
-                feature=CHECKLIST_FEATURE,
-                model=self._extractor.model,
-                tokens=tokens,
-            )
-        )

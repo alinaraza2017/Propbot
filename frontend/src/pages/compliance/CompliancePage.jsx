@@ -57,14 +57,16 @@ export function CompliancePage() {
         <Alert
           tone="error"
           action={
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={runCheck.submit}
-              disabled={runCheck.isSubmitting}
-            >
-              Retry
-            </Button>
+            runCheck.isRetryable && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={runCheck.submit}
+                disabled={runCheck.isSubmitting}
+              >
+                Retry
+              </Button>
+            )
           }
         >
           {runCheck.error}
