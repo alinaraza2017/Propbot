@@ -36,3 +36,16 @@
 - Try it: projects appear once an RFP is uploaded (M4). Search from the top bar, open a project, browse its folders, change its status, open the Timeline tab.
 - Tests: `integration/test_project_api.py` (FR-9.1, FR-9.3, FR-9.6, FR-12.2, FR-15.6, SEC-1, PER-5 with 500 projects < 3 s) – 54 tests pass; ruff and ESLint clean; browser smoke run of W-05, W-25, W-26.
 - Decisions: I18–I25.
+
+## M4 RFP upload and parsing – done
+
+- Built: upload that creates the project, its team membership and vault folders, stores the file in /RFP after signature, size and ClamAV checks, and audits PROJECT_CREATION, RFP_UPLOAD or UPLOAD_REJECTED (FR-1.1, SEC-9); LangGraph pipeline in `app/ai/` – PyMuPDF/python-docx text extraction (FR-1.2), client format detection with generic fallback and notice (FR-1.6), section splitting (D1), zero-shot classification with facebook/bart-large-mnli (FR-1.3), spaCy NER + EntityRuler for equipment, quantities, protocols and specification values (FR-1.4), delivery scope by phrases and dependency parse (FR-1.5), requirement extraction with REQ-xxx IDs and D7 constraints (FR-1.10), closing-date candidates (FR-1.9); background parsing in two committed stages with timing and the Figure 3.49 states, retry from Failed and start-up recovery (FR-1.7, REL-5, REL-6); re-labelling (FR-1.8), closing-date confirmation, requirement accept/edit/merge/reject, all audited (FR-15.1); rule files in `backend/config/` loaded by `RuleConfig` (OPS-5).
+- Screens: W-06 RFP Upload & Parsing (new project form, drag and drop, progress, summary cards, section tabs), W-07 Re-label Section, W-08 Confirm Bid Closing Date, W-09 Requirement Registry, W-10 upload errors and retry; "+ New Project" in the sidebar; project tabs RFP Analysis and Requirements.
+- Try it: sign in as a Presales Engineer, click "+ New Project", enter a name and telecom company, drop a .pdf or .docx RFP; watch the progress, re-label a section, confirm the closing date, review requirements on the Requirements tab.
+- Tests: `unit/test_rfp_parsing_components.py` (FR-1.2–1.6, FR-1.9, FR-1.10) and `integration/test_rfp_api.py` (FR-1.1, FR-1.3–FR-1.10, SEC-1, SEC-9, FR-12.2, REL-5, REL-6) – 81 tests pass with a fake classifier and a blank spaCy pipeline; ruff and ESLint clean; browser smoke run of W-06–W-10 without console errors (except the expected 422 of the rejected test file).
+- Not verified here: the real bart-large-mnli and en_core_web_trf models (no access to Hugging Face from the build environment) and the FR-1.7/PER-1 timings on the reference server – run a 100-page RFP after `docker compose up` and read `classified_seconds` / `extracted_seconds` in the RFP_PARSING audit record.
+- Decisions: I26–I38.
+
+### Waiting for team data
+- Client format detection strings and heading patterns for PTCL, OGDCL, Zong and Telenor (`backend/config/client_formats.json`, FR-1.6).
+- Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).

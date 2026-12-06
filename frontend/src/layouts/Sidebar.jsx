@@ -1,9 +1,12 @@
-import { NavLink } from "react-router-dom";
+import { Plus } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
 
 import { BrandMark } from "@/components/BrandMark";
+import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { NAVIGATION_ITEMS } from "@/layouts/navigation";
 import { cn } from "@/lib/cn";
+import { PERMISSIONS } from "@/lib/permissions";
 
 /** Role-based sidebar of the mockups: only screens the role may open are listed (FR-13.1). */
 export function Sidebar() {
@@ -28,6 +31,16 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
+      {can(PERMISSIONS.CREATE_PROJECT) && (
+        <div className="mt-auto p-5">
+          {/* A project is created by uploading its RFP (FR-1.1, mockup note on "+ New Project"). */}
+          <Button asChild size="lg" className="w-full">
+            <Link to="/projects/new">
+              <Plus className="h-4 w-4" aria-hidden="true" /> New Project
+            </Link>
+          </Button>
+        </div>
+      )}
     </aside>
   );
 }

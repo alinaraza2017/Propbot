@@ -13,6 +13,19 @@ export function formatDateTime(value) {
 }
 
 /**
+ * Formats an ISO timestamp as date and time in a named time zone (bid closing dates are shown in
+ * the tender's local time, e.g. Asia/Karachi).
+ * @param {string} value ISO 8601 timestamp
+ * @param {string} timeZone IANA time zone name
+ * @returns {string} e.g. "28 Nov 2026, 17:00"
+ */
+export function formatDateTimeIn(value, timeZone) {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone }).format(
+    new Date(value),
+  );
+}
+
+/**
  * Formats an ISO timestamp or date as a local date.
  * @param {string|null} value ISO 8601 date or timestamp
  * @returns {string} e.g. "20 Oct 2026", or an em dash when empty

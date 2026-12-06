@@ -18,6 +18,10 @@ import { ProjectsDashboardPage } from "@/pages/projects/ProjectsDashboardPage";
 import { ProjectTimelinePage } from "@/pages/projects/ProjectTimelinePage";
 import { ProjectVaultPage } from "@/pages/projects/ProjectVaultPage";
 import { VaultSearchPage } from "@/pages/projects/VaultSearchPage";
+import { ClosingDatePage } from "@/pages/rfp/ClosingDatePage";
+import { NewProjectPage } from "@/pages/rfp/NewProjectPage";
+import { RequirementRegistryPage } from "@/pages/rfp/RequirementRegistryPage";
+import { RfpAnalysisPage } from "@/pages/rfp/RfpAnalysisPage";
 
 /** Sends the signed-in user to the first screen their role may open. */
 function Home() {
@@ -43,9 +47,13 @@ export function App() {
       <Route element={guarded(null, <AppLayout />)}>
         <Route index element={<Home />} />
         <Route path="/projects" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectsHome />)} />
+        <Route path="/projects/new" element={guarded(PERMISSIONS.CREATE_PROJECT, <NewProjectPage />)} />
         <Route path="/vault" element={guarded(PERMISSIONS.SEARCH_VAULT, <VaultSearchPage />)} />
         <Route path="/projects/:projectId" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectLayout />)}>
-          <Route index element={<Navigate to="vault" replace />} />
+          <Route index element={<Navigate to="rfp" replace />} />
+          <Route path="rfp" element={<RfpAnalysisPage />} />
+          <Route path="closing-date" element={<ClosingDatePage />} />
+          <Route path="requirements" element={<RequirementRegistryPage />} />
           <Route path="vault" element={<ProjectVaultPage />} />
           <Route
             path="timeline"

@@ -34,7 +34,7 @@ class RFPDocument(Base):
     delivery_scope: Mapped[list[str] | None] = mapped_column(ARRAY(String(20)))
     parse_status: Mapped[str] = mapped_column(String(12), nullable=False, default=ParseStatus.UPLOADED)
     parse_error: Mapped[str | None] = mapped_column(Text)
-    closing_date_candidates: Mapped[list[str] | None] = mapped_column(JSONB)
+    closing_date_candidates: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
     uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.user_id"), nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     classified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -59,8 +59,13 @@ class RFPDocument(Base):
         self.parse_status = ParseStatus.CLASSIFIED
         self.classified_at = now
 
-    def mark_extracted(self, delivery_scope: list[str], closing_date_candidates: list[str], now: datetime) -> None:
-        """Record stage 2 results: the registry is ready. Implements FR-1.5, FR-1.7, FR-1.9."""
+    def mark_extracted(
+        self, delivery_scope: list[str], closing_date_candidates: list[dict[str, str]], now: datetime
+    ) -> None:
+        """Record stage 2 results; each candidate holds `value` (ISO date-time) and `source` text.
+
+        Implements FR-1.5, FR-1.7, FR-1.9.
+        """
         self.delivery_scope = delivery_scope
         self.closing_date_candidates = closing_date_candidates
         self.parse_status = ParseStatus.EXTRACTED

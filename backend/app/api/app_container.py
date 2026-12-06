@@ -1,17 +1,31 @@
 """Composition root: builds the long-lived collaborators once per application."""
 
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 import openai
 
+from app.ai.client_format_detector import ClientFormatDetector
+from app.ai.closing_date_extractor import ClosingDateExtractor
+from app.ai.delivery_scope_detector import DeliveryScopeDetector
+from app.ai.document_text_extractor import DocumentTextExtractor
 from app.ai.embedding_client import EmbeddingClient
+from app.ai.entity_extractor import EntityExtractor
 from app.ai.llm_client import LLMClient
+from app.ai.requirement_extractor import RequirementExtractor
+from app.ai.rfp_analysis_pipeline import RfpAnalysisPipeline
+from app.ai.section_classifier import SectionClassifier
+from app.ai.section_splitter import SectionSplitter
+from app.ai.spacy_pipeline_factory import SpacyPipelineFactory
 from app.core.clock import Clock
 from app.core.settings import Settings
+from app.domain.constraint_parser import ConstraintParser
 from app.infrastructure.database import Database
 from app.infrastructure.file_vault import FileVault
 from app.infrastructure.malware_scanner import MalwareScanner
 from app.infrastructure.notification_service import NotificationService
+from app.infrastructure.rule_config import RuleConfig
 from app.infrastructure.vector_store import VectorStore
 from app.security.access_policy import AccessPolicy
 from app.security.file_signature import FileSignature
@@ -61,6 +75,45 @@ class AppContainer:
         )
         self.llm_client = LLMClient(openai_client, settings.llm_model)
         self.embedding_client = EmbeddingClient(openai_client, settings.embedding_model)
+        self._rules = RuleConfig(settings.config_dir)
+        self.unit_table = self._rules.unit_table()
+        self.constraint_parser = ConstraintParser(self.unit_table, self._rules.constraint_rules())
+        spacy_factory = SpacyPipelineFactory(self._rules.entity_patterns())
+        classifier = SectionClassifier(
+            settings.classifier_model,
+            self._rules.section_labels(),
+            settings.model_cache_dir,
+            settings.classifier_batch_size,
+            settings.classifier_max_tokens,
+            settings.classifier_input_chars,
+        )
+        # Models are loaded on first use, so building the pipeline here is cheap.
+        self.rfp_pipeline = self.build_rfp_pipeline(classifier, lambda: spacy_factory.load(settings.spacy_model))
+
+    def build_rfp_pipeline(self, classifier: SectionClassifier, nlp_loader: Callable[[], Any]) -> RfpAnalysisPipeline:
+        """Assemble the RFP pipeline from the rule files around a classifier and a spaCy loader (tests pass fakes)."""
+        settings = self.settings
+        entity_extractor = EntityExtractor(nlp_loader, self.unit_table)
+        return RfpAnalysisPipeline(
+            DocumentTextExtractor(),
+            ClientFormatDetector(self._rules.client_formats()),
+            SectionSplitter(self._rules.heading_rules()),
+            classifier,
+            entity_extractor,
+            DeliveryScopeDetector(self._rules.scope_cues(), entity_extractor),
+            RequirementExtractor(
+                entity_extractor,
+                self._rules.requirement_modal_phrases(),
+                self._rules.requirement_categories(),
+                settings.requirement_min_words,
+            ),
+            ClosingDateExtractor(
+                entity_extractor,
+                self._rules.closing_date_rules(),
+                settings.closing_date_dayfirst,
+                settings.local_timezone,
+            ),
+        )
 
     @staticmethod
     def _token_lifetimes(settings: Settings) -> dict[TokenType, timedelta]:

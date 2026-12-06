@@ -16,6 +16,9 @@ from app.services.health_service import HealthService
 from app.services.invitation_sender import InvitationSender
 from app.services.organisation_service import OrganisationService
 from app.services.project_service import ProjectService
+from app.services.rfp_analysis_service import RfpAnalysisService
+from app.services.rfp_parsing_service import RfpParsingService
+from app.services.rfp_upload_service import RfpUploadService
 from app.services.user_service import UserService
 from app.services.vault_service import VaultService
 
@@ -87,6 +90,7 @@ def require(permission: Permission) -> Callable[..., User]:
 _user_manager = require(Permission.MANAGE_USERS)
 _workspace_manager = require(Permission.MANAGE_ORGANISATIONS)
 _project_viewer = require(Permission.VIEW_PROJECTS)
+_rfp_uploader = require(Permission.UPLOAD_RFP)
 
 
 def get_invitation_sender(container: AppContainer = Depends(get_container)) -> InvitationSender:
@@ -132,3 +136,28 @@ def get_vault_service(
 ) -> VaultService:
     """Build the vault browsing service for any role that may view projects (FR-9.1)."""
     return VaultService(session, actor, container.file_vault)
+
+
+def get_rfp_upload_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(_rfp_uploader),
+    container: AppContainer = Depends(get_container),
+) -> RfpUploadService:
+    """Build the RFP upload service for a Presales Engineer (FR-1.1)."""
+    return RfpUploadService(session, actor, container.upload_validator, container.file_vault)
+
+
+def get_rfp_parsing_service(container: AppContainer = Depends(get_container)) -> RfpParsingService:
+    """Build the background parsing service; it opens its own session (FR-1.7)."""
+    return RfpParsingService(
+        container.database, container.rfp_pipeline, container.file_vault, container.constraint_parser, container.clock
+    )
+
+
+def get_rfp_analysis_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> RfpAnalysisService:
+    """Build the RFP analysis service; each endpoint checks its own permission (FR-1.6-FR-1.10)."""
+    return RfpAnalysisService(session, actor, container.constraint_parser, container.settings.local_timezone)

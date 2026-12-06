@@ -1,7 +1,5 @@
 """Database engine and sessions (SI-2)."""
 
-from collections.abc import Iterator
-
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -29,14 +27,6 @@ class Database:
     def session(self) -> Session:
         """Open a new session; the caller closes it."""
         return self._session_factory()
-
-    def sessions(self) -> Iterator[Session]:
-        """Yield one session per request and close it afterwards (FastAPI dependency)."""
-        session = self.session()
-        try:
-            yield session
-        finally:
-            session.close()
 
     def is_reachable(self) -> bool:
         """True when `SELECT 1` succeeds (OPS-2)."""

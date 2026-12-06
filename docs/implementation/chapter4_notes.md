@@ -7,11 +7,19 @@ CLAUDE.md section 8.
 - Project vault search (FR-9.3): each project row carries a `tsvector` built with `setweight(to_tsvector('english', …))` from the project name and telecom client (A), the entities extracted from its RFP (B) and its RFP section text (C). It is rebuilt after upload and after parsing. A query is parsed with `websearch_to_tsquery` (quoted phrases, OR, minus), matched with `@@` through the GIN index and ordered by `ts_rank`; filters are added as SQL conditions, always together with `org_id`. Measured with 500 projects in the test suite: well under the 3 s of PER-5.
 - Vault (FR-9.1, FR-9.2, FR-9.5): files live on the server under `/vault/<org_id>/<project_id>/{RFP,Drafts,Approved,Submission}/`, written with exclusive create (no overwrite: a second file of the same name gets " (2)"), directory mode 0700, file mode 0600; nothing is deleted.
 
+- RFP parsing (FR-1.1–FR-1.10, Figure 3.27): the upload request validates the file (signature, size, ClamAV), creates the project and its vault folders, saves the file in /RFP and returns 202. A FastAPI background task then runs two LangGraph `StateGraph`s:
+  1. Stage 1 (sequential): `DocumentTextExtractor` (PyMuPDF `get_text("dict")` lines with font size and bold flag; python-docx paragraphs with heading levels and table rows) → `ClientFormatDetector` (case-insensitive string match against `config/client_formats.json`, else generic rules) → `SectionSplitter` (heading rules of D1) → `SectionClassifier` (zero-shot). Sections are committed and the document becomes Classified, so W-06 shows them while stage 2 runs.
+  2. Stage 2 (four parallel branches from START): entities of technical sections, delivery scope of the technical text, requirement sentences of technical and presales sections, closing-date candidates of the full text. All results are written in one transaction; each requirement is parsed into a constraint (D7); the project search vector is rebuilt; the run is audited with its timings. Any exception rolls back and marks the document Failed with a readable reason; "Retry parsing" deletes the partial sections and starts again.
+  The engineer then corrects categories (W-07), confirms the closing date (W-08) and decides on each requirement (W-09); every correction is audited.
+
 ## 2. Algorithms
 (filled in M9)
 
 ## 3. Models used
-(filled from M4 onward)
+| Model | Version | Where | Purpose | Key parameters |
+|---|---|---|---|---|
+| facebook/bart-large-mnli | Hugging Face Hub, transformers 4.47.1 `pipeline("zero-shot-classification")` | local CPU (SI-5) | Section classification into the five categories (FR-1.3) | hypothesis "This section of a telecom tender document is about {}.", 5 descriptive labels, input = heading + first 1 200 chars cut to 256 tokens, batch size 16, top label wins, its score stored as `confidence` |
+| en_core_web_trf | spaCy 3.8.3 | local CPU (SI-5) | NER (CARDINAL/QUANTITY/DATE/TIME), sentence split, lemmas and dependency parse; EntityRuler (`overwrite_ents`, before `ner`) for EQUIPMENT and PROTOCOL phrases (FR-1.4, FR-1.5, FR-1.9, FR-1.10) | patterns from `config/equipment_patterns.json`, token `LOWER` match |
 
 ## 4. Evaluation
 (filled in M8)
@@ -29,6 +37,7 @@ CLAUDE.md section 8.
 - RBAC: role → permission table (`app/domain/role_permissions.py`); a FastAPI dependency `require(permission)` refuses with 403 and only `{"detail": ...}` (FR-13.1, SEC-1).
 - Tenant isolation: every repository of tenant data derives from `OrgScopedRepository`, which adds `org_id = <caller's org>` to every SELECT; ChromaDB collection `kb_<org_id>`; vault paths `/vault/<org_id>/…` with a containment check on every read (FR-12.2, SEC-3).
 - Upload checks: size ≤ 50 MB, file signature must match the extension (PDF magic, PNG/JPG magic, Office ZIP with `word/document.xml` or `xl/workbook.xml`), ClamAV INSTREAM scan that fails closed, sanitised file name (SEC-9).
+- RFP uploads: same checks; rejected files are never stored and the rejection is audited (UPLOAD_REJECTED); RFP text is never written to the application log.
 - Audit: insert-only table enforced by grants; records written in the same transaction as the action (FR-15.1, FR-15.4).
 
 ## 6. External APIs/SDKs
@@ -40,6 +49,12 @@ CLAUDE.md section 8.
 | smtplib (Python 3.11) | SMTP client | Invitation and reset emails | `smtplib.SMTP.send_message` |
 | chromadb-client 0.5.23 | ChromaDB HTTP client | One collection per organisation | `HttpClient.get_or_create_collection` |
 | email-validator 2.2.0 | Address validation | Request validation via Pydantic `EmailStr` | `EmailStr` |
+| PyMuPDF 1.25.1 | PDF library | Raw text with font size and bold flag (FR-1.2) | `fitz.open(stream=…)`, `Page.get_text("dict")` |
+| python-docx 1.1.2 | Word library | Paragraph text, heading styles and tables (FR-1.2) | `docx.Document`, `Paragraph.style.name`, `Table.rows` |
+| LangGraph 0.2.60 | Graph orchestration | Two-stage parsing pipeline with parallel stage-2 branches | `StateGraph`, `add_node`, `add_edge(START/END)`, `compile().invoke()` |
+| transformers 4.47.1 | Hugging Face pipelines | Zero-shot classification (FR-1.3) | `transformers.pipeline("zero-shot-classification", model=…, device=-1)` |
+| spaCy 3.8.3 | NLP library | NER, EntityRuler, dependency parse (FR-1.4, FR-1.5) | `spacy.load`, `nlp.add_pipe("entity_ruler")`, `Doc.ents`, `Doc.sents`, `Token.dep_`, `Token.lemma_` |
+| python-dateutil 2.9.0 | Date parsing | Closing date and time (FR-1.9) | `dateutil.parser.parse(…, dayfirst=True, fuzzy=True)` |
 
 ## 7. REST API endpoints
 | Method | Path | Role | FR |
@@ -69,6 +84,16 @@ CLAUDE.md section 8.
 | GET | /projects/{project_id}/vault | all organisation roles | FR-9.1 |
 | GET | /projects/{project_id}/vault/{folder} | all organisation roles | FR-9.1, FR-9.2 |
 | GET | /projects/{project_id}/vault/{folder}/{file_name} | all organisation roles | FR-9.1, FR-9.5 |
+| POST | /projects (multipart: project_name, telecom_client, file) | Presales Engineer | FR-1.1, FR-1.7, SEC-9 |
+| GET | /projects/{project_id}/rfp | all organisation roles | FR-1.5–FR-1.7, FR-1.9 |
+| POST | /projects/{project_id}/rfp/parsing | Presales Engineer | FR-1.7, REL-5 |
+| GET | /projects/{project_id}/rfp/sections | all organisation roles | FR-1.3, FR-1.4 |
+| PUT | /projects/{project_id}/rfp/sections/{section_id}/category | Presales Engineer | FR-1.8 |
+| PUT | /projects/{project_id}/closing-date | Presales Engineer | FR-1.9 |
+| GET | /projects/{project_id}/requirements | all organisation roles | FR-1.10 |
+| PUT | /projects/{project_id}/requirements/{requirement_id}/status | Presales Engineer | FR-1.10 |
+| PUT | /projects/{project_id}/requirements/{requirement_id}/text | Presales Engineer | FR-1.10 |
+| POST | /projects/{project_id}/requirements/merge | Presales Engineer | FR-1.10 |
 
 ## 8. Deployment
 (filled in M7)

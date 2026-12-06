@@ -18,9 +18,11 @@ from app.security.file_signature import FileSignature
 from app.security.upload_validator import UploadValidator
 from tests.fakes.fake_malware_scanner import FakeMalwareScanner
 from tests.fakes.fake_notification_service import FakeNotificationService
+from tests.fakes.fake_section_classifier import FakeSectionClassifier
 from tests.fakes.fake_vector_store import FakeVectorStore
 from tests.support.account_factory import AccountFactory
 from tests.support.api_session import ApiSession
+from tests.support.blank_spacy import blank_spacy_loader
 from tests.support.project_factory import ProjectFactory
 
 _SERVER_URL = os.environ.get(
@@ -87,6 +89,9 @@ def container(settings: Settings, clean_database: None) -> Iterator[AppContainer
     app_container.vector_store = FakeVectorStore()
     app_container.notifications = FakeNotificationService()
     app_container.upload_validator = UploadValidator(settings.max_upload_mb, FakeMalwareScanner(), FileSignature())
+    app_container.rfp_pipeline = app_container.build_rfp_pipeline(
+        FakeSectionClassifier(), blank_spacy_loader(settings.config_dir)
+    )
     yield app_container
     app_container.database.engine.dispose()
 

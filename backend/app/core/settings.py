@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     closing_date_dayfirst: bool = True
     local_timezone: str = "Asia/Karachi"
     requirement_min_words: int = 5
+    # FR-1.7 turnaround targets, shown next to the measured parsing time (W-06).
+    classified_target_seconds: int = 60
+    extracted_target_seconds: int = 180
 
     # Checklist (FR-2.1, D11).
     checklist_chunk_chars: int = 12000

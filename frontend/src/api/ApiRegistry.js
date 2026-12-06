@@ -2,6 +2,8 @@ import { AuditApi } from "@/api/AuditApi";
 import { AuthApi } from "@/api/AuthApi";
 import { OrganisationApi } from "@/api/OrganisationApi";
 import { ProjectApi } from "@/api/ProjectApi";
+import { RequirementApi } from "@/api/RequirementApi";
+import { RfpApi } from "@/api/RfpApi";
 import { UserApi } from "@/api/UserApi";
 import { VaultApi } from "@/api/VaultApi";
 
@@ -15,5 +17,7 @@ export class ApiRegistry {
     this.audit = new AuditApi(session);
     this.projects = new ProjectApi(session);
     this.vault = new VaultApi(session);
+    this.rfp = new RfpApi(session);
+    this.requirements = new RequirementApi(session);
   }
 }

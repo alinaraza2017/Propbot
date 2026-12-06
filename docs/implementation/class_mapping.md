@@ -47,3 +47,19 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | Project.setStatus() (with audit) | `backend/app/services/project_service.py` | `ProjectService.set_status()` → `Project.set_status()` |
 | AuditLog timeline (FR-15.6) | `backend/app/services/project_service.py` | `ProjectService.timeline()` → `AuditLogRepository.timeline()` |
 | Vault browsing (Figure 3.16) | `backend/app/services/vault_service.py` | `VaultService.folders()`, `files()`, `read()` |
+| RFPDocument.validate() | `backend/app/services/rfp_upload_service.py` | `RfpUploadService.upload()` → `UploadValidator.validate()` |
+| RFPDocument.extractText() | `backend/app/ai/document_text_extractor.py` | `DocumentTextExtractor.extract()` |
+| RFPDocument.detectClientFormat() | `backend/app/ai/client_format_detector.py` | `ClientFormatDetector.detect()` |
+| RFPDocument.detectDeliveryScope() | `backend/app/ai/delivery_scope_detector.py` | `DeliveryScopeDetector.detect()` |
+| RFPDocument.extractRequirements() | `backend/app/ai/requirement_extractor.py` | `RequirementExtractor.extract()` |
+| RFPDocument.extractClosingDate() | `backend/app/ai/closing_date_extractor.py` | `ClosingDateExtractor.extract()` |
+| RFPDocument state machine (Figure 3.49) | `backend/app/domain/rfp_document.py` | `start_parsing()`, `mark_classified()`, `mark_extracted()`, `mark_failed()` |
+| RFPSection creation (loop of Figure 3.27) | `backend/app/ai/section_splitter.py`, `backend/app/services/rfp_parsing_service.py` | `SectionSplitter.split()`, `RfpParsingService._store_sections()` |
+| SectionClassifier.classify() | `backend/app/ai/section_classifier.py` | `SectionClassifier.classify()` |
+| EntityExtractor.extractEntities() | `backend/app/ai/entity_extractor.py` | `EntityExtractor.extract_entities()` (+ `SpacyPipelineFactory`) |
+| RFPSection.relabel() | `backend/app/domain/rfp_section.py`, `backend/app/services/rfp_analysis_service.py` | `RFPSection.relabel()`, `RfpAnalysisService.relabel()` |
+| Project.setClosingDate() | `backend/app/domain/project.py`, `backend/app/services/rfp_analysis_service.py` | `Project.set_closing_date()`, `RfpAnalysisService.set_closing_date()` |
+| Requirement.accept()/edit()/mergeInto()/reject() (with audit) | `backend/app/services/rfp_analysis_service.py` | `RfpAnalysisService.decide()`, `edit()`, `merge()` |
+| LangGraph pipeline | `backend/app/ai/rfp_analysis_pipeline.py` | `RfpAnalysisPipeline.classify_document()` (stage 1), `extract_details()` (stage 2) |
+| Upload RFP use case (Figure 3.27) | `backend/app/services/rfp_upload_service.py`, `backend/app/services/rfp_parsing_service.py` | `RfpUploadService.upload()`, `RfpParsingService.parse()` |
+| Rule files (OPS-5) | `backend/app/infrastructure/rule_config.py` | `RuleConfig` |
