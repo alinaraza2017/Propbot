@@ -20,3 +20,11 @@
 - Try it: `docker compose run --rm migrate`, then `psql -U propbot_app -c "DELETE FROM audit_logs"` → permission denied.
 - Tests: `integration/test_database_schema.py` (FR-15.4, FR-9.3, FR-13.1, FR-1.10) pass; migration upgrade → downgrade → upgrade checked.
 - Decisions: I1, I2, I9.
+
+## M2 Security and administration – done
+
+- Built: JWT HS256 sessions (24 h) with `token_version` and `is_active` checked on every protected request (FR-13.4, FR-13.5); bcrypt hashing; password rule (SEC-7); lockout after 5 failures in 15 min for 15 min (SEC-7); per-IP rate limit on sign-in, reset and activation (SEC-8); RBAC with the five roles (403 with no data, SEC-1); org-scoped repository base class (FR-12.2); invitations with 48 h links and resend (FR-13.2); deactivation (FR-13.5); 1 h single-use reset links (FR-13.6); workspaces with vault root, ChromaDB collection, validated logo and invited Org Admin (FR-12.1–12.3); insert-only audit log with filter, CSV export (FR-15.1–15.5); upload validator (signature, 50 MB, ClamAV, SEC-9); CLI `create-super-admin`.
+- Screens: W-01 Login, W-02 Forgot Password, W-03 Reset Password, W-04 Activate Account, W-34 Organisations, W-35 Create Workspace, W-36 User Management, W-37 Invite User, W-38 Deactivate User, W-41 Audit Log; role-based sidebar and top bar. W-42 (project timeline) comes with projects in M3.
+- Try it: `docker compose run --rm backend python -m app.cli create-super-admin --email you@company.com --name "Platform Admin"`, sign in at https://localhost:8443, create a workspace, open the invitation in Mailpit (http://localhost:8025), activate, invite users.
+- Tests: `unit/test_user_account_rules.py`, `unit/test_security_components.py`, `integration/test_auth_api.py`, `integration/test_administration_api.py`, `integration/test_audit_log_api.py` – 46 tests pass; ruff and ESLint clean; browser smoke run of the whole flow (workspace → activation → invitation → audit log) without console errors.
+- Decisions: I10–I17.

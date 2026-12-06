@@ -74,3 +74,15 @@ class TokenBudgetExceededError(PropBotError):
     """The organisation used its monthly AI token budget (429). Implements OPS-3."""
 
     status_code = 429
+
+
+class EmailDeliveryError(PropBotError):
+    """The SMTP server did not accept an invitation or reset email (503). Implements CI-2."""
+
+    status_code = 503
+
+
+class StorageUnavailableError(PropBotError):
+    """ChromaDB could not be reached (503). Implements FR-12.2."""
+
+    status_code = 503

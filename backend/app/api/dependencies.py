@@ -1,9 +1,23 @@
-"""FastAPI dependency functions that hand container objects to routers."""
+"""FastAPI dependency functions: sessions, the signed-in user, RBAC checks and request-scoped services."""
+
+from collections.abc import Callable, Iterator
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.api.app_container import AppContainer
+from app.core.errors import AuthenticationError
+from app.domain.permission import Permission
+from app.domain.user import User
+from app.services.audit_service import AuditService
+from app.services.auth_service import AuthService
 from app.services.health_service import HealthService
+from app.services.invitation_sender import InvitationSender
+from app.services.organisation_service import OrganisationService
+from app.services.user_service import UserService
+
+_bearer = HTTPBearer(auto_error=False)
 
 
 def get_container(request: Request) -> AppContainer:
@@ -11,6 +25,91 @@ def get_container(request: Request) -> AppContainer:
     return request.app.state.container
 
 
+def get_session(container: AppContainer = Depends(get_container)) -> Iterator[Session]:
+    """Open one database session per request and close it afterwards."""
+    session = container.database.session()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
 def get_health_service(container: AppContainer = Depends(get_container)) -> HealthService:
     """Build the health-check service (OPS-2)."""
     return HealthService(container.database, container.vector_store, container.llm_client)
+
+
+def get_auth_service(
+    session: Session = Depends(get_session), container: AppContainer = Depends(get_container)
+) -> AuthService:
+    """Build the authentication service (Module 13)."""
+    return AuthService(
+        session,
+        container.password_hasher,
+        container.jwt_service,
+        container.notifications,
+        container.settings,
+        container.clock,
+    )
+
+
+def limit_auth_requests(request: Request, container: AppContainer = Depends(get_container)) -> None:
+    """Count a sign-in or reset request against the per-IP limit. Implements SEC-8."""
+    client_address = request.client.host if request.client else "unknown"
+    container.auth_rate_limiter.hit(client_address)
+
+
+def get_current_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> User:
+    """Validate the bearer token on every protected endpoint. Implements FR-13.4, FR-13.5, SEC-2."""
+    if credentials is None:
+        raise AuthenticationError("Please sign in.")
+    user = auth_service.authenticate(credentials.credentials)
+    request.state.user_id = str(user.user_id)
+    return user
+
+
+def require(permission: Permission) -> Callable[..., User]:
+    """Dependency that returns the signed-in user only if their role grants `permission`. Implements SEC-1."""
+
+    def check(user: User = Depends(get_current_user), container: AppContainer = Depends(get_container)) -> User:
+        container.access_policy.require(user, permission)
+        return user
+
+    return check
+
+
+_user_manager = require(Permission.MANAGE_USERS)
+_workspace_manager = require(Permission.MANAGE_ORGANISATIONS)
+
+
+def get_invitation_sender(container: AppContainer = Depends(get_container)) -> InvitationSender:
+    """Build the invitation email sender (FR-13.2)."""
+    return InvitationSender(container.jwt_service, container.notifications, container.settings)
+
+
+def get_user_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(_user_manager),
+    invitation_sender: InvitationSender = Depends(get_invitation_sender),
+) -> UserService:
+    """Build the user management service for the signed-in Org Admin (FR-13.2, FR-13.5)."""
+    return UserService(session, actor, invitation_sender)
+
+
+def get_organisation_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(_workspace_manager),
+    container: AppContainer = Depends(get_container),
+    invitation_sender: InvitationSender = Depends(get_invitation_sender),
+) -> OrganisationService:
+    """Build the workspace service for the Super Admin (FR-12.1-FR-12.3)."""
+    return OrganisationService(session, actor, container.file_vault, container.vector_store, invitation_sender)
+
+
+def get_audit_service(session: Session = Depends(get_session)) -> AuditService:
+    """Build the audit service (Module 15)."""
+    return AuditService(session)

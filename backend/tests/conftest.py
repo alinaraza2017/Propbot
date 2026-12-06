@@ -14,7 +14,13 @@ from app.api.app_container import AppContainer
 from app.core.settings import Settings
 from app.infrastructure.migration_runner import MigrationRunner
 from app.main import create_app
+from app.security.file_signature import FileSignature
+from app.security.upload_validator import UploadValidator
+from tests.fakes.fake_malware_scanner import FakeMalwareScanner
+from tests.fakes.fake_notification_service import FakeNotificationService
 from tests.fakes.fake_vector_store import FakeVectorStore
+from tests.support.account_factory import AccountFactory
+from tests.support.api_session import ApiSession
 
 _SERVER_URL = os.environ.get(
     "PROPBOT_TEST_SERVER_URL", "postgresql+psycopg://propbot_owner:propbot_owner@localhost:5432"
@@ -78,6 +84,8 @@ def container(settings: Settings, clean_database: None) -> Iterator[AppContainer
     """Real database, fakes for every external service."""
     app_container = AppContainer(settings)
     app_container.vector_store = FakeVectorStore()
+    app_container.notifications = FakeNotificationService()
+    app_container.upload_validator = UploadValidator(settings.max_upload_mb, FakeMalwareScanner(), FileSignature())
     yield app_container
     app_container.database.engine.dispose()
 
@@ -94,3 +102,21 @@ def session(container: AppContainer) -> Iterator[Session]:
     db_session = container.database.session()
     yield db_session
     db_session.close()
+
+
+@pytest.fixture
+def accounts(session: Session, container: AppContainer) -> AccountFactory:
+    """Factory of organisations and active users."""
+    return AccountFactory(session, container.password_hasher)
+
+
+@pytest.fixture
+def api(client: TestClient) -> ApiSession:
+    """Signs users in through the API."""
+    return ApiSession(client)
+
+
+@pytest.fixture
+def outbox(container: AppContainer) -> FakeNotificationService:
+    """Emails the application sent during the test."""
+    return container.notifications

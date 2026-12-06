@@ -4,6 +4,8 @@ import uuid
 
 import chromadb
 
+from app.core.errors import StorageUnavailableError
+
 COLLECTION_PREFIX = "kb_"
 
 
@@ -22,7 +24,10 @@ class VectorStore:
     def create_collection(self, org_id: uuid.UUID) -> str:
         """Create the knowledge-base collection kb_<org_id> and return its name. Implements FR-12.2."""
         name = f"{COLLECTION_PREFIX}{org_id.hex}"
-        self._client().get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"})
+        try:
+            self._client().get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"})
+        except Exception as error:  # noqa: BLE001 - the HTTP client raises several unrelated types
+            raise StorageUnavailableError("The vector store is unavailable; the workspace was not created.") from error
         return name
 
     def is_reachable(self) -> bool:

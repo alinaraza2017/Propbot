@@ -27,3 +27,18 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | LLMClient.extractJson() | `backend/app/ai/llm_client.py` | `LLMClient.extract_json()` |
 | EmbeddingClient.embed() | `backend/app/ai/embedding_client.py` | `EmbeddingClient.embed()` |
 | VectorStore.createCollection() | `backend/app/infrastructure/vector_store.py` | `VectorStore.create_collection()` |
+| Organisation.createWorkspace() | `backend/app/services/organisation_service.py` | `OrganisationService.create_workspace()` (I/O: vault root, collection, invitation – Figure 3.45) |
+| Organisation.countActiveUsers() | `backend/app/infrastructure/repositories/organisation_repository.py` | `OrganisationRepository.list_summaries()` (aggregate query) |
+| User.authenticate() | `backend/app/services/auth_service.py` | `AuthService.login()` (password, lockout) and `AuthService.authenticate()` (token version, is_active) |
+| User (lockout state) | `backend/app/domain/user.py` | `User.register_failed_login()`, `register_successful_login()`, `is_locked()` |
+| AuditLog.filter() | `backend/app/services/audit_service.py` | `AuditService.filter()` → `AuditLogRepository.filter()` |
+| AuditLog.exportCsv() | `backend/app/services/audit_service.py` | `AuditService.export_csv()` |
+| FileVault.save()/createFolders()/createRoot() | `backend/app/infrastructure/file_vault.py` | `FileVault.save()`, `create_folders()`, `create_root()` (no `delete()`: nothing is deleted in Phase 1) |
+| MalwareScanner.scan() | `backend/app/infrastructure/malware_scanner.py` | `MalwareScanner.scan()` (clamd INSTREAM) |
+| NotificationService.email() | `backend/app/infrastructure/notification_service.py` | `NotificationService.email()` (push is Phase 2) |
+| RBAC middleware (Section 3.2 API & Security layer) | `backend/app/security/access_policy.py`, `backend/app/api/dependencies.py` | `AccessPolicy.require()`, `require(permission)` dependency |
+| JWT service | `backend/app/security/jwt_service.py` | `JwtService.issue()`, `verify()` |
+| Password hasher | `backend/app/security/password_hasher.py` | `PasswordHasher.hash()`, `verify()` (bcrypt) |
+| Rate limiter | `backend/app/security/rate_limiter.py` | `RateLimiter.hit()` |
+| Upload validator | `backend/app/security/upload_validator.py` | `UploadValidator.validate()` (size, `FileSignature.detect()`, scan) |
+| Org-scoped data access (FR-12.2) | `backend/app/infrastructure/repositories/org_scoped_repository.py` | `OrgScopedRepository._select()` adds `org_id` to every query |
