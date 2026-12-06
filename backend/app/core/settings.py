@@ -83,6 +83,7 @@ class Settings(BaseSettings):
 
     # Checklist (FR-2.1, D11).
     checklist_chunk_chars: int = 12000
+    checklist_parallel_calls: int = 4
 
     # Compliance (FR-3.3, FR-3.9, FR-3.10, D8, D9).
     pc_tolerance: float = Field(default=0.10, ge=0.0, le=1.0)

@@ -6,6 +6,7 @@ import { AppLayout } from "@/layouts/AppLayout";
 import { ProjectLayout } from "@/layouts/ProjectLayout";
 import { homePath } from "@/layouts/navigation";
 import { PERMISSIONS } from "@/lib/permissions";
+import { ChecklistPage } from "@/pages/checklist/ChecklistPage";
 import { AuditLogPage } from "@/pages/admin/AuditLogPage";
 import { CreateWorkspacePage } from "@/pages/admin/CreateWorkspacePage";
 import { OrganisationsPage } from "@/pages/admin/OrganisationsPage";
@@ -54,6 +55,7 @@ export function App() {
           <Route path="rfp" element={<RfpAnalysisPage />} />
           <Route path="closing-date" element={<ClosingDatePage />} />
           <Route path="requirements" element={<RequirementRegistryPage />} />
+          <Route path="checklist" element={<ChecklistPage />} />
           <Route path="vault" element={<ProjectVaultPage />} />
           <Route
             path="timeline"

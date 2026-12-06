@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import FileRejectedError, ValidationFailedError
+from app.core.errors import ValidationFailedError
 from app.domain.audit_action import AuditAction
 from app.domain.parse_status import ParseStatus
 from app.domain.project import Project
@@ -17,8 +17,8 @@ from app.infrastructure.file_vault import FileVault
 from app.infrastructure.repositories.project_repository import ProjectRepository
 from app.security.file_kind import FileKind
 from app.security.upload_validator import UploadValidator
-from app.security.validated_file import ValidatedFile
 from app.services.audit_service import AuditService
+from app.services.audited_upload_validator import AuditedUploadValidator
 
 RFP_FILE_KINDS = frozenset({FileKind.PDF, FileKind.DOCX})
 
@@ -35,7 +35,7 @@ class RfpUploadService:
         """Bind the service to the request's session, the signed-in engineer and the storage adapters."""
         self._session = session
         self._actor = actor
-        self._validator = validator
+        self._validator = AuditedUploadValidator(session, actor, validator)
         self._vault = vault
         self._audit = AuditService(session)
 
@@ -44,7 +44,7 @@ class RfpUploadService:
         project_name, telecom_client = project_name.strip(), telecom_client.strip()
         if not project_name or not telecom_client:
             raise ValidationFailedError("Project name and telecom company are required.")
-        accepted = self._validate(file_name, content)
+        accepted = self._validator.validate(file_name, content, RFP_FILE_KINDS)
         project = Project(
             project_id=uuid.uuid4(), org_id=self._actor.org_id, name=project_name, telecom_client=telecom_client
         )
@@ -78,14 +78,3 @@ class RfpUploadService:
         ProjectRepository(self._session, project.org_id).refresh_search_vector(project.project_id)
         self._session.commit()
         return document
-
-    def _validate(self, file_name: str, content: bytes) -> ValidatedFile:
-        try:
-            return self._validator.validate(file_name, content, RFP_FILE_KINDS)
-        except FileRejectedError as error:
-            # The rejection itself is audited even though nothing is stored (SEC-9, FR-15.1).
-            self._audit.record(
-                self._actor, AuditAction.UPLOAD_REJECTED, {"file_name": file_name[:255], "reason": error.detail}
-            )
-            self._session.commit()
-            raise

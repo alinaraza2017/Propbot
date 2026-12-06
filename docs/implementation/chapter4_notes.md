@@ -11,6 +11,7 @@ CLAUDE.md section 8.
   1. Stage 1 (sequential): `DocumentTextExtractor` (PyMuPDF `get_text("dict")` lines with font size and bold flag; python-docx paragraphs with heading levels and table rows) → `ClientFormatDetector` (case-insensitive string match against `config/client_formats.json`, else generic rules) → `SectionSplitter` (heading rules of D1) → `SectionClassifier` (zero-shot). Sections are committed and the document becomes Classified, so W-06 shows them while stage 2 runs.
   2. Stage 2 (four parallel branches from START): entities of technical sections, delivery scope of the technical text, requirement sentences of technical and presales sections, closing-date candidates of the full text. All results are written in one transaction; each requirement is parsed into a constraint (D7); the project search vector is rebuilt; the run is audited with its timings. Any exception rolls back and marks the document Failed with a readable reason; "Retry parsing" deletes the partial sections and starts again.
   The engineer then corrects categories (W-07), confirms the closing date (W-08) and decides on each requirement (W-09); every correction is audited.
+- Submission checklist (FR-2.1–FR-2.5, FR-2.7, Figure 3.28, D11): after parsing, "Generate Checklist" sends the section text to GPT-4o-mini in chunks of whole sections (≈ 12 000 characters, each section marked `[§n] heading`), up to 4 calls in parallel. Each call uses OpenAI structured output with a Pydantic schema (document name, mandatory, team, requesting sentence, section number); the prompt forbids documents the text does not request. Every returned item is then checked by rules: the modal verb of the requesting sentence (spaCy tag `MD` / phrase match) decides mandatory (shall/must/should/required to) or optional (may); the responsible team follows the section's category; items with the same normalised name are merged. Items, token usage and the audit record are stored in one transaction. Tick-off is one click, optionally with a file that passes the upload checks and is saved to /Drafts; each change returns the live counters.
 
 ## 2. Algorithms
 (filled in M9)
@@ -19,6 +20,7 @@ CLAUDE.md section 8.
 | Model | Version | Where | Purpose | Key parameters |
 |---|---|---|---|---|
 | facebook/bart-large-mnli | Hugging Face Hub, transformers 4.47.1 `pipeline("zero-shot-classification")` | local CPU (SI-5) | Section classification into the five categories (FR-1.3) | hypothesis "This section of a telecom tender document is about {}.", 5 descriptive labels, input = heading + first 1 200 chars cut to 256 tokens, batch size 16, top label wins, its score stored as `confidence` |
+| gpt-4o-mini | OpenAI API, openai 1.58.1 | cloud | Structured extraction of submission documents for the checklist (FR-2.1) | `beta.chat.completions.parse` with a Pydantic `response_format`, timeout 60 s, one retry, ≈ 12 000 characters per call, 4 parallel calls; tokens recorded per organisation/project/feature in `ai_usage` |
 | en_core_web_trf | spaCy 3.8.3 | local CPU (SI-5) | NER (CARDINAL/QUANTITY/DATE/TIME), sentence split, lemmas and dependency parse; EntityRuler (`overwrite_ents`, before `ner`) for EQUIPMENT and PROTOCOL phrases (FR-1.4, FR-1.5, FR-1.9, FR-1.10) | patterns from `config/equipment_patterns.json`, token `LOWER` match |
 
 ## 4. Evaluation
@@ -54,6 +56,7 @@ CLAUDE.md section 8.
 | LangGraph 0.2.60 | Graph orchestration | Two-stage parsing pipeline with parallel stage-2 branches | `StateGraph`, `add_node`, `add_edge(START/END)`, `compile().invoke()` |
 | transformers 4.47.1 | Hugging Face pipelines | Zero-shot classification (FR-1.3) | `transformers.pipeline("zero-shot-classification", model=…, device=-1)` |
 | spaCy 3.8.3 | NLP library | NER, EntityRuler, dependency parse (FR-1.4, FR-1.5) | `spacy.load`, `nlp.add_pipe("entity_ruler")`, `Doc.ents`, `Doc.sents`, `Token.dep_`, `Token.lemma_` |
+| openai 1.58.1 | OpenAI Python SDK | GPT-4o-mini structured JSON extraction (FR-2.1) and health check | `OpenAI(timeout=60, max_retries=1)`, `client.beta.chat.completions.parse(model, messages, response_format)`, `client.models.retrieve` |
 | python-dateutil 2.9.0 | Date parsing | Closing date and time (FR-1.9) | `dateutil.parser.parse(…, dayfirst=True, fuzzy=True)` |
 
 ## 7. REST API endpoints
@@ -94,6 +97,11 @@ CLAUDE.md section 8.
 | PUT | /projects/{project_id}/requirements/{requirement_id}/status | Presales Engineer | FR-1.10 |
 | PUT | /projects/{project_id}/requirements/{requirement_id}/text | Presales Engineer | FR-1.10 |
 | POST | /projects/{project_id}/requirements/merge | Presales Engineer | FR-1.10 |
+| GET | /projects/{project_id}/checklist | all organisation roles | FR-2.1, FR-2.5 |
+| POST | /projects/{project_id}/checklist | Presales Engineer (AI rate limited) | FR-2.1–FR-2.4, REL-5 |
+| POST | /projects/{project_id}/checklist/items | Presales Engineer | FR-2.7 |
+| PUT | /projects/{project_id}/checklist/items/{item_id}/mandatory | Presales Engineer | FR-2.2 |
+| POST | /projects/{project_id}/checklist/items/{item_id}/collection (multipart, optional file) | Presales Engineer | FR-2.5, SEC-9 |
 
 ## 8. Deployment
 (filled in M7)

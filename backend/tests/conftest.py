@@ -10,12 +10,14 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.ai.entity_extractor import EntityExtractor
 from app.api.app_container import AppContainer
 from app.core.settings import Settings
 from app.infrastructure.migration_runner import MigrationRunner
 from app.main import create_app
 from app.security.file_signature import FileSignature
 from app.security.upload_validator import UploadValidator
+from tests.fakes.fake_llm_client import FakeLLMClient
 from tests.fakes.fake_malware_scanner import FakeMalwareScanner
 from tests.fakes.fake_notification_service import FakeNotificationService
 from tests.fakes.fake_section_classifier import FakeSectionClassifier
@@ -89,9 +91,11 @@ def container(settings: Settings, clean_database: None) -> Iterator[AppContainer
     app_container.vector_store = FakeVectorStore()
     app_container.notifications = FakeNotificationService()
     app_container.upload_validator = UploadValidator(settings.max_upload_mb, FakeMalwareScanner(), FileSignature())
+    app_container.entity_extractor = EntityExtractor(blank_spacy_loader(settings.config_dir), app_container.unit_table)
     app_container.rfp_pipeline = app_container.build_rfp_pipeline(
-        FakeSectionClassifier(), blank_spacy_loader(settings.config_dir)
+        FakeSectionClassifier(), app_container.entity_extractor
     )
+    app_container.llm_client = FakeLLMClient()
     yield app_container
     app_container.database.engine.dispose()
 

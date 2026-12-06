@@ -1,6 +1,7 @@
 """Entities, sentences, modal verbs, dates and governed verbs with spaCy (FR-1.4, FR-1.5, FR-2.2)."""
 
 import re
+import threading
 from collections.abc import Callable
 from typing import Any, Final
 
@@ -27,11 +28,13 @@ class EntityExtractor:
         """Keep the pipeline loader and compile the specification-value pattern."""
         self._nlp_loader = nlp_loader
         self._nlp: Any = None
+        # One spaCy pipeline is shared by background parsing and checklist requests; it is not thread-safe.
+        self._lock = threading.RLock()
         self._spec_value = re.compile(rf"\b\d+(?:[.,]\d+)?\s*(?:{unit_table.alias_pattern})(?![A-Za-z])", re.IGNORECASE)
 
     def extract_entities(self, text: str) -> list[FoundEntity]:
         """Equipment, protocols, quantities and specification values in `text`, without duplicates."""
-        doc = self._pipeline()(text)
+        doc = self._parse(text)
         found: list[FoundEntity] = []
         for entity in doc.ents:
             if entity.label_ in _RULER_LABELS:
@@ -43,21 +46,27 @@ class EntityExtractor:
 
     def sentences(self, text: str) -> list[str]:
         """Sentences of `text` as split by the pipeline."""
-        return [sentence.text.strip() for sentence in self._pipeline()(text).sents if sentence.text.strip()]
+        return [sentence.text.strip() for sentence in self._parse(text).sents if sentence.text.strip()]
 
     def modal_verb_of(self, sentence: str, modal_phrases: tuple[str, ...]) -> str | None:
-        """The first configured modal phrase in `sentence` (lower case), or None. Implements FR-2.2."""
+        """The first configured modal phrase of `sentence` (lower case), or None. Implements FR-2.2.
+
+        With a tagger, single-word modals count only where spaCy tags them as modal verbs (tag MD),
+        so "may" in "in May 2026" is ignored; multi-word phrases ("is required to") are matched as text.
+        """
         lowered = sentence.lower()
+        tagged = self._tagged_modals(sentence)
         positions = [
             (match.start(), phrase)
             for phrase in modal_phrases
             if (match := re.search(rf"\b{re.escape(phrase)}\b", lowered)) is not None
+            and (tagged is None or " " in phrase or phrase in tagged)
         ]
         return min(positions)[1] if positions else None
 
     def date_expressions(self, text: str) -> list[str]:
         """DATE and TIME entity texts found by the statistical model (empty without NER). Implements FR-1.9."""
-        return [entity.text for entity in self._pipeline()(text).ents if entity.label_ in _DATE_LABELS]
+        return [entity.text for entity in self._parse(text).ents if entity.label_ in _DATE_LABELS]
 
     def governed_verb_lemmas(self, text: str) -> set[str]:
         """Lemmas of verbs that govern an object in the dependency parse (empty without a parser). Implements FR-1.5."""
@@ -66,9 +75,14 @@ class EntityExtractor:
             return set()
         return {
             token.lemma_.lower()
-            for token in nlp(text)
+            for token in self._parse(text)
             if token.pos_ == "VERB" and any(child.dep_ in _OBJECT_DEPENDENCIES for child in token.children)
         }
+
+    def _tagged_modals(self, sentence: str) -> set[str] | None:
+        if not self._pipeline().has_pipe("tagger"):
+            return None
+        return {token.lower_ for token in self._parse(sentence) if token.tag_ == "MD"}
 
     @staticmethod
     def _quantity_before(doc: Any, entity: Any) -> int | None:
@@ -77,7 +91,12 @@ class EntityExtractor:
         previous = doc[entity.start - 1]
         return int(previous.text) if previous.text.isdigit() else None
 
+    def _parse(self, text: str) -> Any:
+        with self._lock:
+            return self._pipeline()(text)
+
     def _pipeline(self) -> Any:
-        if self._nlp is None:
-            self._nlp = self._nlp_loader()
-        return self._nlp
+        with self._lock:
+            if self._nlp is None:
+                self._nlp = self._nlp_loader()
+            return self._nlp

@@ -46,6 +46,16 @@
 - Not verified here: the real bart-large-mnli and en_core_web_trf models (no access to Hugging Face from the build environment) and the FR-1.7/PER-1 timings on the reference server – run a 100-page RFP after `docker compose up` and read `classified_seconds` / `extracted_seconds` in the RFP_PARSING audit record.
 - Decisions: I26–I38.
 
+## M5 Submission checklist – done
+
+- Built: `ChecklistExtractor` (GPT-4o-mini structured JSON over chunked section text, parallel calls, modal-verb rule for mandatory/optional, team from the section category, merge by normalised name) and `ChecklistService` following Figure 3.28 without the evaluation step: generate (FR-2.1–FR-2.4) with token usage recorded (OPS-3) and CHECKLIST_GENERATION audit, custom items (FR-2.7), mandatory/optional change (FR-2.2), one-click tick-off with an optional file checked like every upload and saved to /Drafts (FR-2.5, SEC-9); every call returns the live counters (collected, outstanding, missing mandatory documents). OpenAI failures return 503 with a retry message and change nothing (REL-5).
+- Screens: W-11 Submission Checklist (progress bar, filters by status and team, type change, Mark collected / Upload, attached file link, missing mandatory list, Generate with Retry), W-12 Add Custom Checklist Item; project tab "Checklist".
+- Try it: open a parsed project, Checklist tab → "Generate Checklist", tick items off or upload a file, add a custom item.
+- Tests: `unit/test_checklist_extractor.py` (FR-2.1–FR-2.4) and `integration/test_checklist_api.py` (FR-2.1–FR-2.5, FR-2.7, SEC-1, SEC-9, FR-12.2, REL-5, OPS-3) – 97 tests pass with a fake LLM client; ruff and ESLint clean; browser smoke run of W-11 and W-12 (forced OpenAI failure → Retry → items, custom item, tick-off, file upload) without console errors except the forced 503.
+- Not verified here: real GPT-4o-mini answers (no OpenAI access from the build environment); QUA-2 checklist recall is measured with the M8 harness once the team supplies answer keys.
+- Decisions: I39–I44.
+
 ### Waiting for team data
 - Client format detection strings and heading patterns for PTCL, OGDCL, Zong and Telenor (`backend/config/client_formats.json`, FR-1.6).
 - Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
+- Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).

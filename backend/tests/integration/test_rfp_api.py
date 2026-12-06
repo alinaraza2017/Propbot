@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 from app.domain.role import Role
 from tests.fakes.fake_malware_scanner import EICAR_MARKER
 from tests.fakes.fake_section_classifier import FakeSectionClassifier
-from tests.support.blank_spacy import blank_spacy_loader
 from tests.support.rfp_files import RfpFiles
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -211,18 +210,16 @@ def test_other_organisations_cannot_see_the_rfp_fr_12_2(client, accounts, api):
         assert client.get(f"/projects/{project_id}/{path}", headers=headers).status_code == 404
 
 
-def test_failed_parse_is_shown_and_can_be_retried_fr_1_7_rel_5(client, container, settings, accounts, api):
+def test_failed_parse_is_shown_and_can_be_retried_fr_1_7_rel_5(client, container, accounts, api):
     """FR-1.7, REL-5: a model error leaves the document Failed with a reason; retry parses it again."""
     container.rfp_pipeline = container.build_rfp_pipeline(
-        FakeSectionClassifier(is_failing=True), blank_spacy_loader(settings.config_dir)
+        FakeSectionClassifier(is_failing=True), container.entity_extractor
     )
     project_id, headers, _ = _uploaded_project(client, accounts, api)
     document = client.get(f"/projects/{project_id}/rfp", headers=headers).json()
     assert document["parse_status"] == "failed"
     assert document["parse_error"] == "Parsing failed because of an internal error. Please retry."
-    container.rfp_pipeline = container.build_rfp_pipeline(
-        FakeSectionClassifier(), blank_spacy_loader(settings.config_dir)
-    )
+    container.rfp_pipeline = container.build_rfp_pipeline(FakeSectionClassifier(), container.entity_extractor)
     retried = client.post(f"/projects/{project_id}/rfp/parsing", headers=headers)
     assert retried.status_code == 202
     assert client.get(f"/projects/{project_id}/rfp", headers=headers).json()["parse_status"] == "extracted"

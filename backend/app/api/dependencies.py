@@ -6,12 +6,14 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.ai.checklist_extractor import ChecklistExtractor
 from app.api.app_container import AppContainer
 from app.core.errors import AuthenticationError
 from app.domain.permission import Permission
 from app.domain.user import User
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
+from app.services.checklist_service import ChecklistService
 from app.services.health_service import HealthService
 from app.services.invitation_sender import InvitationSender
 from app.services.organisation_service import OrganisationService
@@ -161,3 +163,27 @@ def get_rfp_analysis_service(
 ) -> RfpAnalysisService:
     """Build the RFP analysis service; each endpoint checks its own permission (FR-1.6-FR-1.10)."""
     return RfpAnalysisService(session, actor, container.constraint_parser, container.settings.local_timezone)
+
+
+def limit_ai_requests(user: User = Depends(get_current_user), container: AppContainer = Depends(get_container)) -> None:
+    """Count a request that calls the OpenAI API against the per-user limit. Implements SEC-8."""
+    container.ai_rate_limiter.hit(str(user.user_id))
+
+
+def get_checklist_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> ChecklistService:
+    """Build the checklist service; each endpoint checks its own permission (FR-2.1-FR-2.7)."""
+    settings = container.settings
+    extractor = ChecklistExtractor(
+        container.llm_client,
+        container.entity_extractor,
+        container.checklist_rules,
+        settings.checklist_chunk_chars,
+        settings.checklist_parallel_calls,
+    )
+    return ChecklistService(
+        session, actor, extractor, container.upload_validator, container.file_vault, container.clock
+    )

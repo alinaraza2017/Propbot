@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.ai.checklist_rules import ChecklistRules
 from app.ai.client_format import ClientFormat
 from app.ai.closing_date_rules import ClosingDateRules
 from app.ai.heading_rules import HeadingRules
@@ -12,6 +13,7 @@ from app.ai.section_labels import SectionLabels
 from app.domain.constraint_rules import ConstraintRules
 from app.domain.entity_type import EntityType
 from app.domain.section_category import SectionCategory
+from app.domain.team import Team
 from app.domain.unit_definition import UnitDefinition
 from app.domain.unit_table import UnitTable
 
@@ -21,7 +23,7 @@ class RuleConfig:
 
     The files hold data, not code, so the team can tune patterns and wording
     without changing the program (OPS-5). Keys starting with "_" are comments.
-    Implements OPS-5 for FR-1.3-FR-1.6, FR-1.9, FR-1.10, FR-3.3.
+    Implements OPS-5 for FR-1.3-FR-1.6, FR-1.9, FR-1.10, FR-2.2, FR-2.3, FR-3.3.
     """
 
     def __init__(self, config_dir: Path) -> None:
@@ -94,6 +96,15 @@ class RuleConfig:
     def requirement_categories(self) -> frozenset[SectionCategory]:
         """Section categories searched for requirements (D6)."""
         return frozenset(SectionCategory(name) for name in self._read("requirement_rules.json")["categories"])
+
+    def checklist_rules(self) -> ChecklistRules:
+        """Team per section category and mandatory/optional modal verbs (D11, FR-2.2, FR-2.3)."""
+        raw = self._read("checklist_rules.json")
+        return ChecklistRules(
+            {SectionCategory(category): Team(team) for category, team in raw["team_by_category"].items()},
+            tuple(raw["mandatory_modals"]),
+            tuple(raw["optional_modals"]),
+        )
 
     def _read(self, file_name: str) -> dict[str, Any]:
         return json.loads((self._config_dir / file_name).read_text(encoding="utf-8"))

@@ -63,3 +63,11 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | LangGraph pipeline | `backend/app/ai/rfp_analysis_pipeline.py` | `RfpAnalysisPipeline.classify_document()` (stage 1), `extract_details()` (stage 2) |
 | Upload RFP use case (Figure 3.27) | `backend/app/services/rfp_upload_service.py`, `backend/app/services/rfp_parsing_service.py` | `RfpUploadService.upload()`, `RfpParsingService.parse()` |
 | Rule files (OPS-5) | `backend/app/infrastructure/rule_config.py` | `RuleConfig` |
+| Project.generateChecklist() (Figure 3.28) | `backend/app/services/checklist_service.py` | `ChecklistService.generate()` |
+| LLMClient.extractJson() | `backend/app/ai/llm_client.py` | `LLMClient.extract_json()` |
+| Checklist extraction (D11) | `backend/app/ai/checklist_extractor.py` | `ChecklistExtractor.extract()`, `chunks()` |
+| ChecklistItem.create() | `backend/app/domain/checklist_item.py` | `ChecklistItem.create()` |
+| ChecklistItem.markCollected() | `backend/app/domain/checklist_item.py`, `backend/app/services/checklist_service.py` | `ChecklistItem.mark_collected()`, `ChecklistService.collect()` |
+| ChecklistItem mandatory change (FR-2.2) | `backend/app/domain/checklist_item.py`, `backend/app/services/checklist_service.py` | `ChecklistItem.set_mandatory()`, `ChecklistService.set_mandatory()` |
+| Custom checklist item (FR-2.7) | `backend/app/services/checklist_service.py` | `ChecklistService.add_custom()` |
+| Upload rejection audit (SEC-9, FR-15.1) | `backend/app/services/audited_upload_validator.py` | `AuditedUploadValidator.validate()` |

@@ -1,8 +1,6 @@
 """Composition root: builds the long-lived collaborators once per application."""
 
-from collections.abc import Callable
 from datetime import timedelta
-from typing import Any
 
 import openai
 
@@ -79,6 +77,8 @@ class AppContainer:
         self.unit_table = self._rules.unit_table()
         self.constraint_parser = ConstraintParser(self.unit_table, self._rules.constraint_rules())
         spacy_factory = SpacyPipelineFactory(self._rules.entity_patterns())
+        self.checklist_rules = self._rules.checklist_rules()
+        self.ai_rate_limiter = RateLimiter(settings.ai_rate_limit_per_minute)
         classifier = SectionClassifier(
             settings.classifier_model,
             self._rules.section_labels(),
@@ -88,12 +88,14 @@ class AppContainer:
             settings.classifier_input_chars,
         )
         # Models are loaded on first use, so building the pipeline here is cheap.
-        self.rfp_pipeline = self.build_rfp_pipeline(classifier, lambda: spacy_factory.load(settings.spacy_model))
+        self.entity_extractor = EntityExtractor(lambda: spacy_factory.load(settings.spacy_model), self.unit_table)
+        self.rfp_pipeline = self.build_rfp_pipeline(classifier, self.entity_extractor)
 
-    def build_rfp_pipeline(self, classifier: SectionClassifier, nlp_loader: Callable[[], Any]) -> RfpAnalysisPipeline:
-        """Assemble the RFP pipeline from the rule files around a classifier and a spaCy loader (tests pass fakes)."""
+    def build_rfp_pipeline(
+        self, classifier: SectionClassifier, entity_extractor: EntityExtractor
+    ) -> RfpAnalysisPipeline:
+        """Assemble the RFP pipeline from the rule files, a classifier and the spaCy wrapper (tests pass fakes)."""
         settings = self.settings
-        entity_extractor = EntityExtractor(nlp_loader, self.unit_table)
         return RfpAnalysisPipeline(
             DocumentTextExtractor(),
             ClientFormatDetector(self._rules.client_formats()),
