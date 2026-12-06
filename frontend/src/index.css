@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colour tokens of the PropBot mockups (Section 2.8.1). */
+@layer base {
+  :root {
+    --background: 240 20% 98%;
+    --foreground: 240 25% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 25% 10%;
+    --primary: 262 70% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 250 40% 96%;
+    --secondary-foreground: 262 70% 22%;
+    --muted: 240 15% 95%;
+    --muted-foreground: 240 6% 42%;
+    --accent: 250 45% 94%;
+    --accent-foreground: 262 70% 22%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 12% 89%;
+    --input: 240 12% 89%;
+    --ring: 262 70% 40%;
+    --brand: 262 75% 40%;
+    --radius: 0.75rem;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}

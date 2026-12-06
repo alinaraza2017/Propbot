@@ -1,0 +1,105 @@
+# PropBot Phase 1 - one `docker compose up` (OPS-4). Copy .env.example to .env first.
+name: propbot
+
+x-backend-env: &backend-env
+  PROPBOT_DATABASE_URL: postgresql+psycopg://propbot_app:${PROPBOT_APP_DB_PASSWORD}@db:5432/propbot
+  PROPBOT_JWT_SECRET: ${PROPBOT_JWT_SECRET}
+  PROPBOT_OPENAI_API_KEY: ${PROPBOT_OPENAI_API_KEY}
+  PROPBOT_CHROMA_HOST: chromadb
+  PROPBOT_CLAMAV_HOST: clamav
+  PROPBOT_SMTP_HOST: ${PROPBOT_SMTP_HOST:-mailpit}
+  PROPBOT_SMTP_PORT: ${PROPBOT_SMTP_PORT:-1025}
+  PROPBOT_SMTP_USERNAME: ${PROPBOT_SMTP_USERNAME:-}
+  PROPBOT_SMTP_PASSWORD: ${PROPBOT_SMTP_PASSWORD:-}
+  PROPBOT_SMTP_USE_TLS: ${PROPBOT_SMTP_USE_TLS:-false}
+  PROPBOT_PUBLIC_BASE_URL: ${PROPBOT_PUBLIC_BASE_URL:-https://localhost:8443}
+  PROPBOT_AI_MONTHLY_TOKEN_BUDGET: ${PROPBOT_AI_MONTHLY_TOKEN_BUDGET:-2000000}
+  PROPBOT_PC_TOLERANCE: ${PROPBOT_PC_TOLERANCE:-0.10}
+  PROPBOT_NEEDS_REVIEW_THRESHOLD: ${PROPBOT_NEEDS_REVIEW_THRESHOLD:-0.50}
+  PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE: ${PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE:-10}
+  PROPBOT_AI_RATE_LIMIT_PER_MINUTE: ${PROPBOT_AI_RATE_LIMIT_PER_MINUTE:-10}
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: propbot
+      POSTGRES_USER: propbot_owner
+      POSTGRES_PASSWORD: ${PROPBOT_OWNER_DB_PASSWORD}
+      PROPBOT_APP_DB_PASSWORD: ${PROPBOT_APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U propbot_owner -d propbot"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: ./backend
+    entrypoint: ["python", "-m", "app.cli", "migrate"]
+    environment:
+      PROPBOT_MIGRATION_DATABASE_URL: postgresql+psycopg://propbot_owner:${PROPBOT_OWNER_DB_PASSWORD}@db:5432/propbot
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment: *backend-env
+    volumes:
+      - vault:/vault
+      - models:/models
+      - logs:/var/log/propbot
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      chromadb:
+        condition: service_started
+    healthcheck:
+      # OPS-2: an unhealthy API stops PID 1 so the restart policy brings it back (REL-1).
+      test: ["CMD-SHELL", "python -m app.cli healthcheck || kill 1"]
+      interval: 30s
+      timeout: 15s
+      start_period: 600s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8443:443"
+      - "8080:80"
+    volumes:
+      - certs:/etc/nginx/certs
+    depends_on:
+      - backend
+
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    restart: unless-stopped
+    volumes:
+      - chroma:/chroma/chroma
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+volumes:
+  pgdata:
+  vault:
+  models:
+  logs:
+  chroma:
+  clamav:
+  certs:

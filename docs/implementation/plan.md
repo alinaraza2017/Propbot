@@ -1,0 +1,17 @@
+# PropBot Phase 1 – Implementation plan
+
+Scope: 45 of 118 FRs plus the shared foundation (PROMPT.md section 2). Each milestone ends with the
+self-review checklist of PROMPT.md section 5, a commit and an entry in `progress.md`.
+
+| Milestone | Content | FRs / NFRs | Tests (file names cite the IDs) |
+|---|---|---|---|
+| M0 Project setup | Monorepo, Docker Compose (backend, migrate, frontend+nginx, postgres:15, chromadb, clamav, mailpit), `.env.example`, settings, JSON logging, `/health`, ruff/eslint/pytest, model download into the `models` volume | OPS-1, OPS-2, OPS-4, OPS-5, SEC-6, SEC-10, REL-1 | `unit/test_health_service.py`, `integration/test_health_endpoint.py` |
+| M1 Database | SQLAlchemy entities and migration 0001 for the 16 Phase-1 tables, enums, tsvector + GIN, owner/app roles and audit grants | FR-15.4, REL-2, FR-9.3 (index), FR-12.2 (org_id columns) | `integration/test_database_schema.py` |
+| M2 Security & administration | Login + lockout, JWT, RBAC, rate limiter, invitations (48 h), activation, reset (1 h), deactivation with token_version, organisations, users, audit service, audit filter + CSV + timeline, web shell and W-01–W-04, W-34–W-38, W-41, W-42 | FR-12.1–12.3, FR-13.1, 13.2, 13.4, 13.5, 13.6, FR-15.1–15.6, SEC-1–SEC-4, SEC-7, SEC-8, PER-4 | `unit/test_user.py`, `unit/test_rate_limiter.py`, `unit/test_jwt_service.py`, `integration/test_auth_api.py`, `integration/test_organisation_api.py`, `integration/test_user_api.py`, `integration/test_audit_api.py` |
+| M3 Projects & vault | Projects, members, status, vault folders, FileVault, full-text search with filters, upload validation + ClamAV, W-05, W-25, W-26, W-47 | FR-9.1, 9.2, 9.3, 9.5, 9.6, SEC-3, SEC-9, PER-5, PER-6 | `unit/test_upload_validator.py`, `unit/test_file_vault.py`, `integration/test_project_api.py`, `integration/test_vault_search.py` |
+| M4 RFP upload & parsing | Figure 3.27 / 3.4 with D1–D7, D12; LangGraph pipeline in `app/ai/`; W-06–W-10, re-labelling, registry | FR-1.1–1.10, USE-4, PER-1 | `unit/test_section_splitter.py`, `unit/test_client_format_detector.py`, `unit/test_requirement_extractor.py`, `unit/test_closing_date_extractor.py`, `unit/test_delivery_scope_detector.py`, `unit/test_rfp_analysis_pipeline.py`, `integration/test_rfp_api.py`, `integration/test_requirement_api.py` |
+| M5 Submission checklist | Figure 3.28 without the evaluation step, D11; one-click tick-off with file, live counters, custom items; W-11, W-12 | FR-2.1–2.5, FR-2.7, USE-1, USE-5 | `unit/test_checklist_extractor.py`, `integration/test_checklist_api.py` |
+| M6 Compliance matrix | Figures 3.30 / 3.31, D7–D10; ≤ 3 models, NC label, override with justification, .xlsx export to /Approved; W-13–W-15 | FR-3.1–3.10, USE-2, USE-5, REL-6, PER-2 | `unit/test_constraint_parser.py`, `unit/test_constraint_evaluation.py`, `unit/test_compliance_row.py`, `unit/test_datasheet_parameter_extractor.py`, `integration/test_compliance_api.py` |
+| M7 Hardening | Token budget (OPS-3), REL-5 retry flow, PER-4 load test, RBAC/org-scope review of every endpoint, clean `docker compose up` | OPS-3, REL-5, PER-4, SEC-1, SEC-3, OPS-4 | `unit/test_token_budget.py`, `integration/test_rbac_matrix.py`, `backend/loadtest/` |
+| M8 Evaluation harness | Section export, QUA-1, QUA-2, QUA-3 runners writing timestamped result folders | QUA-1, QUA-2, QUA-3 | `unit/test_evaluation_metrics.py` |
+| M9 Chapter-4 notes | `chapter4_notes.md`, `class_mapping.md`, final summary | – | – |
