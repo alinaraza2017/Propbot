@@ -15,13 +15,13 @@ ROLE_PERMISSIONS: Final = MappingProxyType(
         | {
             Permission.MANAGE_USERS,
             Permission.VIEW_AUDIT_LOG,
-            Permission.MANAGE_PROJECT_MEMBERS,
+            Permission.VIEW_PROJECT_TIMELINE,
             Permission.SET_PROJECT_STATUS,
         },
         Role.PRESALES_ENGINEER: _READ
         | {
             Permission.CREATE_PROJECT,
-            Permission.MANAGE_PROJECT_MEMBERS,
+            Permission.VIEW_PROJECT_TIMELINE,
             Permission.SET_PROJECT_STATUS,
             Permission.UPLOAD_RFP,
             Permission.EDIT_RFP_ANALYSIS,

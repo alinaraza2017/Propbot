@@ -11,7 +11,7 @@ class Permission(StrEnum):
     VIEW_AUDIT_LOG = "view_audit_log"
     VIEW_PROJECTS = "view_projects"
     CREATE_PROJECT = "create_project"
-    MANAGE_PROJECT_MEMBERS = "manage_project_members"
+    VIEW_PROJECT_TIMELINE = "view_project_timeline"
     SET_PROJECT_STATUS = "set_project_status"
     SEARCH_VAULT = "search_vault"
     UPLOAD_RFP = "upload_rfp"

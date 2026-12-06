@@ -1,12 +1,25 @@
 import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { SearchInput } from "@/components/SearchInput";
 
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
+import { PERMISSIONS } from "@/lib/permissions";
 import { ROLE_LABELS } from "@/lib/roles";
 
-/** Top bar with the signed-in user's name, role, initials and sign-out. */
+/** Top bar with the vault search (FR-9.3), the signed-in user's name, role, initials and sign-out. */
 export function TopBar() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, can } = useAuth();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+
+  const search = (event) => {
+    event.preventDefault();
+    if (query.trim()) navigate(`/vault?q=${encodeURIComponent(query.trim())}`);
+  };
+
   const initials = user.name
     .split(/\s+/)
     .map((part) => part[0])
@@ -14,7 +27,12 @@ export function TopBar() {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <header className="flex h-[76px] items-center justify-end gap-6 border-b bg-card px-10">
+    <header className="flex h-[76px] items-center justify-between gap-6 border-b bg-card px-10">
+      <form onSubmit={search} role="search" className="max-w-xl flex-1">
+        {can(PERMISSIONS.SEARCH_VAULT) && (
+          <SearchInput label="Search projects, clients, equipment…" value={query} onChange={setQuery} />
+        )}
+      </form>
       <div className="flex items-center gap-3">
         <div className="text-right">
           <p className="text-sm font-semibold">{user.name}</p>

@@ -1,7 +1,9 @@
 import { AuditApi } from "@/api/AuditApi";
 import { AuthApi } from "@/api/AuthApi";
 import { OrganisationApi } from "@/api/OrganisationApi";
+import { ProjectApi } from "@/api/ProjectApi";
 import { UserApi } from "@/api/UserApi";
+import { VaultApi } from "@/api/VaultApi";
 
 /** Creates one instance of every resource API bound to the same in-memory session. */
 export class ApiRegistry {
@@ -11,5 +13,7 @@ export class ApiRegistry {
     this.organisations = new OrganisationApi(session);
     this.users = new UserApi(session);
     this.audit = new AuditApi(session);
+    this.projects = new ProjectApi(session);
+    this.vault = new VaultApi(session);
   }
 }

@@ -15,7 +15,9 @@ from app.services.auth_service import AuthService
 from app.services.health_service import HealthService
 from app.services.invitation_sender import InvitationSender
 from app.services.organisation_service import OrganisationService
+from app.services.project_service import ProjectService
 from app.services.user_service import UserService
+from app.services.vault_service import VaultService
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -84,6 +86,7 @@ def require(permission: Permission) -> Callable[..., User]:
 
 _user_manager = require(Permission.MANAGE_USERS)
 _workspace_manager = require(Permission.MANAGE_ORGANISATIONS)
+_project_viewer = require(Permission.VIEW_PROJECTS)
 
 
 def get_invitation_sender(container: AppContainer = Depends(get_container)) -> InvitationSender:
@@ -113,3 +116,19 @@ def get_organisation_service(
 def get_audit_service(session: Session = Depends(get_session)) -> AuditService:
     """Build the audit service (Module 15)."""
     return AuditService(session)
+
+
+def get_project_service(
+    session: Session = Depends(get_session), actor: User = Depends(get_current_user)
+) -> ProjectService:
+    """Build the project service; each endpoint checks its own permission (FR-9.3, FR-9.6, FR-15.6)."""
+    return ProjectService(session, actor)
+
+
+def get_vault_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(_project_viewer),
+    container: AppContainer = Depends(get_container),
+) -> VaultService:
+    """Build the vault browsing service for any role that may view projects (FR-9.1)."""
+    return VaultService(session, actor, container.file_vault)

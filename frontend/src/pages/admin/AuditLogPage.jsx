@@ -19,7 +19,7 @@ import { saveBlob } from "@/lib/download";
 import { formatDateTime } from "@/lib/format";
 
 const PAGE_SIZE = 25;
-const EMPTY_FILTERS = { user_id: "", action_type: "", date_from: "", date_to: "" };
+const EMPTY_FILTERS = { user_id: "", project_id: "", action_type: "", date_from: "", date_to: "" };
 
 const COLUMNS = [
   {
@@ -48,7 +48,11 @@ const COLUMNS = [
 
 /** Converts the form's local dates into the inclusive timestamp range the API expects. */
 function toCriteria(filters) {
-  const criteria = { user_id: filters.user_id, action_type: filters.action_type };
+  const criteria = {
+    user_id: filters.user_id,
+    project_id: filters.project_id,
+    action_type: filters.action_type,
+  };
   if (filters.date_from) criteria.date_from = new Date(`${filters.date_from}T00:00:00`).toISOString();
   if (filters.date_to) criteria.date_to = new Date(`${filters.date_to}T23:59:59.999`).toISOString();
   return Object.fromEntries(Object.entries(criteria).filter(([, value]) => value));
@@ -67,8 +71,12 @@ export function AuditLogPage() {
 
   const options = useAsync(
     useCallback(async () => {
-      const [users, actionTypes] = await Promise.all([api.users.list(), api.audit.actionTypes()]);
-      return { users, actionTypes };
+      const [users, projects, actionTypes] = await Promise.all([
+        api.users.list(),
+        api.projects.search(),
+        api.audit.actionTypes(),
+      ]);
+      return { users, projects, actionTypes };
     }, [api]),
   );
   const page = useAsync(
@@ -118,13 +126,26 @@ export function AuditLogPage() {
         </Alert>
       )}
       <Card className="mb-6 p-5">
-        <form onSubmit={applyFilters} className="grid items-end gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+        <form
+          onSubmit={applyFilters}
+          className="grid items-end gap-4 md:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]"
+        >
           <FormField id="filter-user" label="User">
             <Select id="filter-user" value={draft.user_id} onChange={update("user_id")}>
               <option value="">All users</option>
               {options.data?.users.map((user) => (
                 <option key={user.user_id} value={user.user_id}>
                   {user.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField id="filter-project" label="Project">
+            <Select id="filter-project" value={draft.project_id} onChange={update("project_id")}>
+              <option value="">All projects</option>
+              {options.data?.projects.map((project) => (
+                <option key={project.project_id} value={project.project_id}>
+                  {project.name}
                 </option>
               ))}
             </Select>

@@ -4,7 +4,8 @@ Facts about what is actually built, kept up to date per milestone. Section numbe
 CLAUDE.md section 8.
 
 ## 1. Methodology
-(filled from M4 onward)
+- Project vault search (FR-9.3): each project row carries a `tsvector` built with `setweight(to_tsvector('english', …))` from the project name and telecom client (A), the entities extracted from its RFP (B) and its RFP section text (C). It is rebuilt after upload and after parsing. A query is parsed with `websearch_to_tsquery` (quoted phrases, OR, minus), matched with `@@` through the GIN index and ordered by `ts_rank`; filters are added as SQL conditions, always together with `org_id`. Measured with 500 projects in the test suite: well under the 3 s of PER-5.
+- Vault (FR-9.1, FR-9.2, FR-9.5): files live on the server under `/vault/<org_id>/<project_id>/{RFP,Drafts,Approved,Submission}/`, written with exclusive create (no overwrite: a second file of the same name gets " (2)"), directory mode 0700, file mode 0600; nothing is deleted.
 
 ## 2. Algorithms
 (filled in M9)
@@ -60,6 +61,14 @@ CLAUDE.md section 8.
 | GET | /audit-logs | Org Admin | FR-15.3 |
 | GET | /audit-logs/action-types | Org Admin | FR-15.3 |
 | GET | /audit-logs/export.csv | Org Admin | FR-15.5 |
+| GET | /projects | all organisation roles | FR-9.3, PER-5 |
+| GET | /projects/filter-options | all organisation roles | FR-9.3 |
+| GET | /projects/{project_id} | all organisation roles | FR-9.1 |
+| PUT | /projects/{project_id}/status | Org Admin, Presales Engineer | FR-9.6 |
+| GET | /projects/{project_id}/timeline | Org Admin, Presales Engineer | FR-15.6 |
+| GET | /projects/{project_id}/vault | all organisation roles | FR-9.1 |
+| GET | /projects/{project_id}/vault/{folder} | all organisation roles | FR-9.1, FR-9.2 |
+| GET | /projects/{project_id}/vault/{folder}/{file_name} | all organisation roles | FR-9.1, FR-9.5 |
 
 ## 8. Deployment
 (filled in M7)

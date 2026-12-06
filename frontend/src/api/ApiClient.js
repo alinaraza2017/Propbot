@@ -29,6 +29,11 @@ export class ApiClient {
     return this._send({ method: "post", url: path, data: body });
   }
 
+  /** Sends a JSON PUT request and returns the response body. */
+  _put(path, body) {
+    return this._send({ method: "put", url: path, data: body });
+  }
+
   /** Sends a multipart POST request built from a plain object; File values become file parts. */
   _postForm(path, fields) {
     const form = new FormData();

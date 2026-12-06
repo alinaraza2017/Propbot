@@ -28,3 +28,11 @@
 - Try it: `docker compose run --rm backend python -m app.cli create-super-admin --email you@company.com --name "Platform Admin"`, sign in at https://localhost:8443, create a workspace, open the invitation in Mailpit (http://localhost:8025), activate, invite users.
 - Tests: `unit/test_user_account_rules.py`, `unit/test_security_components.py`, `integration/test_auth_api.py`, `integration/test_administration_api.py`, `integration/test_audit_log_api.py` – 46 tests pass; ruff and ESLint clean; browser smoke run of the whole flow (workspace → activation → invitation → audit log) without console errors.
 - Decisions: I10–I17.
+
+## M3 Projects and vault – done
+
+- Built: project repository with the GIN-indexed tsvector search (name/client A, entities B, RFP text C), filters for telecom company, equipment type, date range and status (FR-9.3); manual status changes along Figure 3.48 with STATUS_CHANGE audit (FR-9.6); vault overview and folder listing for /RFP, /Drafts, /Approved, /Submission under `/vault/<org_id>/<project_id>/` with downloads limited to listed files (FR-9.1, FR-9.2, FR-9.5); project timeline from the audit log (FR-15.6); project filter on the audit log (FR-15.3).
+- Screens: W-05 Projects Dashboard, W-25 Project Vault, W-47 Read-only Vault View, W-26 Project Vault Folder View, W-42 Project Timeline; top-bar search opens the vault search; project tabs.
+- Try it: projects appear once an RFP is uploaded (M4). Search from the top bar, open a project, browse its folders, change its status, open the Timeline tab.
+- Tests: `integration/test_project_api.py` (FR-9.1, FR-9.3, FR-9.6, FR-12.2, FR-15.6, SEC-1, PER-5 with 500 projects < 3 s) – 54 tests pass; ruff and ESLint clean; browser smoke run of W-05, W-25, W-26.
+- Decisions: I18–I25.

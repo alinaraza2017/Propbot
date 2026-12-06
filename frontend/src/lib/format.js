@@ -20,3 +20,13 @@ export function formatDateTime(value) {
 export function formatDate(value) {
   return value ? DATE.format(new Date(value)) : "—";
 }
+
+/**
+ * Formats a byte count for file lists.
+ * @param {number} bytes size in bytes
+ * @returns {string} e.g. "2.4 MB"
+ */
+export function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

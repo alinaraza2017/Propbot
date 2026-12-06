@@ -21,6 +21,7 @@ from tests.fakes.fake_notification_service import FakeNotificationService
 from tests.fakes.fake_vector_store import FakeVectorStore
 from tests.support.account_factory import AccountFactory
 from tests.support.api_session import ApiSession
+from tests.support.project_factory import ProjectFactory
 
 _SERVER_URL = os.environ.get(
     "PROPBOT_TEST_SERVER_URL", "postgresql+psycopg://propbot_owner:propbot_owner@localhost:5432"
@@ -120,3 +121,9 @@ def api(client: TestClient) -> ApiSession:
 def outbox(container: AppContainer) -> FakeNotificationService:
     """Emails the application sent during the test."""
     return container.notifications
+
+
+@pytest.fixture
+def projects(session: Session) -> ProjectFactory:
+    """Factory of indexed projects."""
+    return ProjectFactory(session)

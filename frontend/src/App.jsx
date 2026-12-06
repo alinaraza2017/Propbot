@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { RequirePermission } from "@/components/RequirePermission";
 import { useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/layouts/AppLayout";
+import { ProjectLayout } from "@/layouts/ProjectLayout";
 import { homePath } from "@/layouts/navigation";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AuditLogPage } from "@/pages/admin/AuditLogPage";
@@ -13,11 +14,21 @@ import { ActivateAccountPage } from "@/pages/auth/ActivateAccountPage";
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
+import { ProjectsDashboardPage } from "@/pages/projects/ProjectsDashboardPage";
+import { ProjectTimelinePage } from "@/pages/projects/ProjectTimelinePage";
+import { ProjectVaultPage } from "@/pages/projects/ProjectVaultPage";
+import { VaultSearchPage } from "@/pages/projects/VaultSearchPage";
 
 /** Sends the signed-in user to the first screen their role may open. */
 function Home() {
   const { can } = useAuth();
   return <Navigate to={homePath(can)} replace />;
+}
+
+/** W-05 for engineers, reviewers and Org Admins; the Read-only role starts in the vault (W-47). */
+function ProjectsHome() {
+  const { user } = useAuth();
+  return user.role === "read_only" ? <Navigate to="/vault" replace /> : <ProjectsDashboardPage />;
 }
 
 /** Route table of the web application; every signed-in route checks the role's permission. */
@@ -31,6 +42,16 @@ export function App() {
       <Route path="/activate" element={<ActivateAccountPage />} />
       <Route element={guarded(null, <AppLayout />)}>
         <Route index element={<Home />} />
+        <Route path="/projects" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectsHome />)} />
+        <Route path="/vault" element={guarded(PERMISSIONS.SEARCH_VAULT, <VaultSearchPage />)} />
+        <Route path="/projects/:projectId" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectLayout />)}>
+          <Route index element={<Navigate to="vault" replace />} />
+          <Route path="vault" element={<ProjectVaultPage />} />
+          <Route
+            path="timeline"
+            element={guarded(PERMISSIONS.VIEW_PROJECT_TIMELINE, <ProjectTimelinePage />)}
+          />
+        </Route>
         <Route
           path="/organisations"
           element={guarded(PERMISSIONS.MANAGE_ORGANISATIONS, <OrganisationsPage />)}

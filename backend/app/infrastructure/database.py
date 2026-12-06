@@ -6,6 +6,9 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+# Registers every mapped entity so foreign keys resolve whichever module a process imports first.
+from app.domain import entities  # noqa: F401
+
 
 class Database:
     """Owns the SQLAlchemy engine of the application role and hands out sessions.

@@ -42,3 +42,8 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | Rate limiter | `backend/app/security/rate_limiter.py` | `RateLimiter.hit()` |
 | Upload validator | `backend/app/security/upload_validator.py` | `UploadValidator.validate()` (size, `FileSignature.detect()`, scan) |
 | Org-scoped data access (FR-12.2) | `backend/app/infrastructure/repositories/org_scoped_repository.py` | `OrgScopedRepository._select()` adds `org_id` to every query |
+| Project.createVaultFolders() | `backend/app/infrastructure/file_vault.py` | `FileVault.create_folders()` (called by the upload use case) |
+| Project.search() | `backend/app/infrastructure/repositories/project_repository.py` | `ProjectRepository.search()`, `refresh_search_vector()`; service `ProjectService.search()` |
+| Project.setStatus() (with audit) | `backend/app/services/project_service.py` | `ProjectService.set_status()` → `Project.set_status()` |
+| AuditLog timeline (FR-15.6) | `backend/app/services/project_service.py` | `ProjectService.timeline()` → `AuditLogRepository.timeline()` |
+| Vault browsing (Figure 3.16) | `backend/app/services/vault_service.py` | `VaultService.folders()`, `files()`, `read()` |

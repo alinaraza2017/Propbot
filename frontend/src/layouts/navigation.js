@@ -1,4 +1,4 @@
-import { Building2, History, Users } from "lucide-react";
+import { Building2, FolderKanban, History, Users } from "lucide-react";
 
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -7,6 +7,7 @@ import { PERMISSIONS } from "@/lib/permissions";
  * signed-in role may open (FR-13.1).
  */
 export const NAVIGATION_ITEMS = Object.freeze([
+  { to: "/projects", label: "Projects", icon: FolderKanban, permission: PERMISSIONS.VIEW_PROJECTS },
   {
     to: "/organisations",
     label: "Organisations",
