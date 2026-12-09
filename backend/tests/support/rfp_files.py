@@ -5,6 +5,13 @@ import io
 import docx
 import fitz
 
+# The splitter merges sections shorter than `min_section_chars` (I72); test sections are padded with a
+# neutral sentence (no modal verb, date, number or equipment term) so that each one stays a section.
+_FILLER = "This paragraph only gives the test section a realistic length. "
+
+
+_FILLER_REPEATS = 6
+
 
 class RfpFiles:
     """Creates .docx and .pdf test documents from (heading, paragraphs) pairs."""
@@ -17,6 +24,7 @@ class RfpFiles:
             document.add_heading(heading, level=1)
             for paragraph in paragraphs:
                 document.add_paragraph(paragraph)
+            document.add_paragraph(_FILLER * _FILLER_REPEATS)
         buffer = io.BytesIO()
         document.save(buffer)
         return buffer.getvalue()
