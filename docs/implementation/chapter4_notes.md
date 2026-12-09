@@ -121,6 +121,20 @@ Definitions used:
 - QUA-2 matching: names are compared after `DocumentName.key()` (lower case; every run of characters other than letters and digits becomes one space). An answer-key entry may list alternatives with `|`. Matching is one-to-one in answer-key order. Recall = matched / answer-key entries, precision = matched / extracted items, both per RFP (targets 0.90 and 0.80).
 - QUA-3 agreement = ratings equal to the label / rule-evaluated cases. Cases that the parser does not turn into a constraint are reported separately.
 
+Benchmark data preparation (before the measurements): `python -m evaluation.benchmark_data <command>` (no model or API key needed).
+
+| Command | Purpose |
+|---|---|
+| `split` | Stratified development/test split with a fixed seed (42) of the usable RFPs of `data/inventory.csv`; copies the files to `data/rfps/dev|test/<rfp_id>.<ext>` and writes `data/split.csv`. At most 2 RFPs of a client go to development, at least 1 stays in test, development has at most 7 RFPs. |
+| `export-labelling-sections` | One sheet `<rfp_id>_sections.csv` per test RFP (section number, heading, first 300 characters, page, empty category) with the production splitter; no predicted category. |
+| `agreement` | Percent agreement and Cohen's kappa of two labellers' files (`…_A.csv`, `…_B.csv`) and a CSV of every item to resolve (label differs, label missing, item in one file only). |
+| `check-specifications` | Finds the quotation of every drafted specification row on its cited datasheet page. |
+| `export-verified-specifications` | Writes the rows the team marked `verified` in the import format of `python -m app.cli import-specifications`. |
+| `map-models` | Suggests models for RFPs from the equipment type and the title in `inventory.csv` only. |
+| `build-evaluation-inputs` | Builds `answer_key.csv` (QUA-2) and `qua3_cases.csv` (QUA-3) from the team's checklist sheets and case sheet. |
+
+Cohen's kappa = (observed agreement - chance agreement) / (1 - chance agreement), where chance agreement is the sum over labels of the product of the two labellers' label frequencies; it is 1.0 when both always use one label. Protocol rules and decisions: `decisions.md` I66-I71, `labelling_guide.md`.
+
 Results: not yet available. They depend on the team's labelled benchmark set (see progress.md, "Waiting for team data").
 
 ## 5. Security techniques

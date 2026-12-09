@@ -1,5 +1,5 @@
 {
-  "_comment": "D7. Units, dimension and factor to the dimension's base unit (factor 1). Aliases are matched case-insensitively. default_operators: operator assumed when the requirement text names none.",
+  "_comment": "D7. kVA, Hz, GHz and µs were added from the development RFPs (decision I67). Units, dimension and factor to the dimension's base unit (factor 1). Aliases are matched case-insensitively. default_operators: operator assumed when the requirement text names none.",
   "units": {
     "Mbps": { "dimension": "data_rate", "factor": 1 },
     "Gbps": { "dimension": "data_rate", "factor": 1000 },
@@ -19,7 +19,11 @@
     "km": { "dimension": "distance", "factor": 1 },
     "m": { "dimension": "distance", "factor": 0.001 },
     "Mpps": { "dimension": "packet_rate", "factor": 1 },
-    "%": { "dimension": "percentage", "factor": 1 }
+    "%": { "dimension": "percentage", "factor": 1 },
+    "kVA": { "dimension": "apparent_power", "factor": 1 },
+    "Hz": { "dimension": "frequency", "factor": 1 },
+    "GHz": { "dimension": "frequency", "factor": 1000000000 },
+    "µs": { "dimension": "latency", "factor": 0.001 }
   },
   "aliases": {
     "Mbps": "Mbps", "Mbit/s": "Mbps", "Mb/s": "Mbps",
@@ -37,7 +41,11 @@
     "dBm": "dBm",
     "km": "km", "m": "m",
     "Mpps": "Mpps",
-    "%": "%", "percent": "%"
+    "%": "%", "percent": "%",
+    "kVA": "kVA",
+    "Hz": "Hz", "hertz": "Hz",
+    "GHz": "GHz",
+    "µs": "µs", "microsecond": "µs", "microseconds": "µs"
   },
   "default_operators": { "latency": "<=", "power": "<=", "rack_space": "<=", "weight": "<=" }
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "FR-1.9, D12. Phrases that introduce the bid closing date; the date itself is parsed with python-dateutil from the text that follows (window in characters).",
-  "keywords": ["closing date", "bid closing", "submission deadline", "deadline for submission", "last date", "due date", "bids must be submitted by", "bids shall be submitted by", "proposals must reach"],
+  "_comment": "FR-1.9, D12. Phrases that introduce the bid closing date; the date itself is parsed with python-dateutil from the text that follows (window in characters). Phrases after 'proposals must reach' come from the development RFPs (see decision I66 for the source of each).",
+  "keywords": ["closing date", "bid closing", "submission deadline", "deadline for submission", "last date", "due date", "bids must be submitted by", "bids shall be submitted by", "proposals must reach", "deadline for bid submission", "bid submission date", "on or before", "must be submitted on epads by"],
   "window_chars": 120
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "FR-1.6, D1, D2. Detection strings and heading patterns per telecom client. The client-specific lists are intentionally empty until the team supplies real patterns (Waiting for team data); until then every RFP uses the generic rules.",
+  "_comment": "FR-1.6, D1, D2. Detection strings and heading patterns per client. PTCL, OGDCL, Zong and Telenor stay empty until the team supplies their patterns. NTC, FBR, DUHS and NTISB-nCERT were written from the development RFPs only (RFP-03, RFP-04, RFP-07, RFP-10, RFP-11, RFP-23); sources are in data/client_patterns_draft.md and decision I66. Heading patterns are tried before the generic ones and are matched against lines of at most max_heading_words words.",
   "generic": {
     "heading_patterns": [
       "^(?:section|chapter|part)\\s+\\d+(?:\\.\\d+)*\\b",
@@ -14,6 +14,22 @@
     "PTCL": { "detection_strings": [], "heading_patterns": [] },
     "OGDCL": { "detection_strings": [], "heading_patterns": [] },
     "Zong": { "detection_strings": [], "heading_patterns": [] },
-    "Telenor": { "detection_strings": [], "heading_patterns": [] }
+    "Telenor": { "detection_strings": [], "heading_patterns": [] },
+    "NTC": {
+      "detection_strings": ["National Telecommunication Corporation"],
+      "heading_patterns": ["^section-[IVX]+\\b", "^annex-[A-Z]\\d*:"]
+    },
+    "FBR": {
+      "detection_strings": ["Pakistan Raises Revenue Program"],
+      "heading_patterns": ["^section\\s+[IVX]+\\.\\s+\\S"]
+    },
+    "DUHS": {
+      "detection_strings": ["Dow University of Health Sciences"],
+      "heading_patterns": ["^[A-I]:\\s+[A-Z]"]
+    },
+    "NTISB-nCERT": {
+      "detection_strings": ["pkcert.gov.pk", "Cyber Security for Digital Pakistan"],
+      "heading_patterns": ["^annexure-[IVX]+\\b"]
+    }
   }
 }

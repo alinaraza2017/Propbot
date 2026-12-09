@@ -1,11 +1,11 @@
 {
-  "_comment": "FR-1.3, D3. Zero-shot hypothesis template and the wording of the five fixed labels (keys must stay the five categories).",
+  "_comment": "FR-1.3, D3. Zero-shot hypothesis template and the wording of the five fixed labels (keys must stay the five categories). The wording was extended with the terms of the section headings of the development RFPs (decision I68); it has not been measured yet.",
   "hypothesis_template": "This section of a telecom tender document is about {}.",
   "labels": {
-    "technical": "technical specifications and equipment requirements",
-    "commercial": "commercial terms, delivery and payment conditions",
-    "financial": "financial bids, prices, securities and bank guarantees",
-    "legal": "legal terms, contract conditions and liabilities",
-    "presales": "bidder qualification, experience and submission instructions"
+    "technical": "technical specifications, schedule of requirements and equipment requirements",
+    "commercial": "commercial terms, delivery, warranty and payment conditions",
+    "financial": "financial bids, price schedules, bid security, performance guarantees and bank guarantees",
+    "legal": "legal terms, general and special conditions of contract, termination, disputes and liabilities",
+    "presales": "instructions to bidders, bidder eligibility and qualification, experience and submission instructions"
   }
 }

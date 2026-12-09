@@ -1,5 +1,7 @@
 {
-  "_comment": "FR-1.4, D5. EntityRuler phrase patterns (case-insensitive). Generic telecom vocabulary only; the team extends the lists.",
-  "EQUIPMENT": ["router", "core router", "edge router", "switch", "core switch", "access switch", "firewall", "load balancer", "OLT", "ONT", "server", "storage array", "optical transceiver", "SFP", "DWDM", "radio unit", "antenna", "UPS", "rack"],
-  "PROTOCOL": ["BGP", "OSPF", "IS-IS", "MPLS", "LDP", "RSVP-TE", "VXLAN", "EVPN", "IPv4", "IPv6", "SNMP", "NETCONF", "LACP", "VRRP", "QoS", "802.1Q", "TACACS+", "RADIUS", "IPsec", "SSH"]
+  "_comment": "FR-1.4, D5. EntityRuler phrase patterns (case-insensitive). Generic telecom vocabulary; the team extends the lists. Entries after 'rack' (EQUIPMENT) and after 'SSH' (PROTOCOL) were added from the development RFPs only; the source of each is in decision I67.",
+  "EQUIPMENT": ["router", "core router", "edge router", "switch", "core switch", "access switch", "firewall", "load balancer", "OLT", "ONT", "server", "storage array", "optical transceiver", "SFP", "DWDM", "radio unit", "antenna", "UPS", "rack",
+    "ToR switch", "PoE switch", "layer 3 switch", "web application firewall", "WAF", "NGFW", "SDN controller", "diesel generator", "AVR", "PDU", "CRAC", "hypervisor", "SIEM", "network management system", "storage area network", "DCIM", "transceiver", "QSFP28"],
+  "PROTOCOL": ["BGP", "OSPF", "IS-IS", "MPLS", "LDP", "RSVP-TE", "VXLAN", "EVPN", "IPv4", "IPv6", "SNMP", "NETCONF", "LACP", "VRRP", "QoS", "802.1Q", "TACACS+", "RADIUS", "IPsec", "SSH",
+    "STP", "RSTP", "MSTP", "LLDP", "IGMP", "PIM", "VLAN", "TLS", "SSL VPN", "Syslog", "ACL", "802.1X", "802.1p", "NetFlow", "sFlow", "IPFIX", "MC-LAG", "DHCP", "LDAP"]
 }

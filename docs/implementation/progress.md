@@ -2,9 +2,9 @@
 
 ## Waiting for team data
 
-- Real client format patterns (detection strings and heading rules) for PTCL, OGDCL, Zong and Telenor → `backend/config/client_formats.json` (D2).
-- Specification CSV/JSON of the OEM models for the internal specification database → `python -m app.cli import-specifications <file>` (D10).
-- Labelled benchmark set (≥ 20 RFPs from ≥ 3 clients): section category labels, checklist answer keys and the QUA-3 rating CSV (M8).
+- Client format patterns for PTCL, OGDCL, Zong and Telenor (no development RFP of these clients exists); NTC, FBR, DUHS and NTISB-nCERT were drafted from the development RFPs and need confirmation (I66) → `backend/config/client_formats.json` (D2).
+- Verification of the 55 drafted specification rows (`data/specs/specifications.csv`, column `verified`) and the datasheets not yet drafted; then the import with `python -m app.cli import-specifications` (D10).
+- Labels of the benchmark set: section categories (5,363 sections in 21 test RFPs), checklist answer keys and QUA-3 cases (M8); sheets are prepared, see "Benchmark data preparation" below.
 - Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
 - Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).
 - OEM datasheets (PDF) of the models the team proposes, to check the parameter extraction rules (D10).
@@ -111,3 +111,85 @@
   - the remaining multi-class files are logged as I65
   - duplicate decision I63 was merged into I8
 - Tests: 157 pass. ruff and ESLint are clean.
+
+## Benchmark data preparation (Phase 1 evaluation) – done, labels pending
+
+Done without asking, as instructed. Nothing under `data/` is committed: `data/raw/` and `data/rfps/` are in `.gitignore`, and `data/labels/sections/` holds excerpts of RFP text (see "Notes for the team").
+
+### Inventory and exclusions (steps 1-2)
+
+- `data/inventory.csv`: 27 RFPs (RFP-01 … RFP-27) from the 36 files of `data/raw/rfps/`; 20 clients. Columns as requested plus `client_group` (grouping used by the split) and `equipment_type` (from the title, used by `map-models`).
+- No file is scanned: every PDF has extractable text on at least 94 % of its pages (the other pages are blank, no embedded images). No PDF is a duplicate of another (no equal hash; the text overlap of 0.4-0.85 between FBR, DUHS and the Standard Bidding Document RFPs is shared template text, noted in `inventory.csv`).
+- Excluded (`data/excluded_files.csv`, 9 files): `Doc294610727.zip` (its 9 members are byte-identical to the loose Word files) and `TOR.docx`, `ANNEXURE B.docx`, `ANNEXURE C.docx`, `ANNEXURE D and E.docx`, `ANNEXURE F.docx`, `ANNEXURE G.docx`, `ESGHSE Standards Commitments ( Annexure H).docx`, `OGDCL Supplier Evaluation Criteria  (Sustainability).docx` (components of the one OGDCL RFP, RFP-20, whose file is the master set). Usable RFPs: 27 (minimum 22).
+- Flagged: `Tender-Wi-Fi-SLA.pdf` (RFP-26) is "Corrigendum #2"; `20253261034010908RFB-NWSecEqp-230325-updated.pdf` (RFP-07) says "updated"; the original versions are not in the set.
+
+### Split (step 3, seed 42, `data/split.csv`)
+
+- Development (6): RFP-03 (NTC), RFP-04 and RFP-07 (FBR), RFP-10 and RFP-11 (DUHS), RFP-23 (NTISB-nCERT). Test (21, from 19 clients): all others, copied to `data/rfps/test/`.
+- Fewer than 7 development RFPs because only four clients have more than one RFP and one RFP of each stays in the test set (I69).
+
+### Client patterns and phrase lists (steps 4-5, development RFPs only)
+
+- `data/client_patterns_draft.md` (reference number, headings, closing-date wording and required-document list per client, with file and page); `client_formats.json` filled for NTC, FBR, DUHS, NTISB-nCERT (I66).
+- Additions to `closing_date_rules.json`, `equipment_patterns.json`, `unit_table.json` with their sources (I67) and to `section_labels.json` (I68). None of them has been measured.
+
+### Specifications (step 6, `data/specs/`)
+
+- `specifications.csv`: 55 rows, 11 models, 9 datasheets (Arista 7050DX4-32S and 7050QX-32S, FortiGate FG-400G, Palo Alto PA-440, Ruckus R750 and R770, Huawei S5735-S24T4XE-V2, Cisco C9500-48Y4C and C9500-16X, HPE CX8325-32C, Nokia 7750 SR-1x-48D). Every row has the datasheet file, the page and a quotation (`evidence`); `check-specifications` confirms that each quotation is on its page (all 55 pass). `verified` is empty.
+- `model_rfp_map.csv`: 43 suggestions from equipment type and title only.
+- Values to look at first: `forwarding rate` of the Arista 7050DX4-32S (5.3 Bpps given as 5300 Mpps) and Cisco C9500-48Y4C (1 Bpps as 1000 Mpps); Huawei `switching capacity` (datasheet shows two values, `176 Gbps/520 Gbps`, only the first is recorded); "up to" values of the Cisco rows; FortiGate rows whose columns are shared by FG-400G and FG-401G; PA-440 values read from an 8-model table by column order.
+- Not drafted, unclear: Arista 7280R (several models per column group, not separable in the page text), latencies in ns (unit not in the unit table).
+- Not drafted, not yet read: Ciena 6500-D14 and 6500-D4 (packet-optical platforms), Cisco Catalyst 9300, HPE CX6300, the second HPE CX8325 file (`… (1).pdf`, another revision of the series; the 56-page file was used), Nokia 7250 IXR-e3, 7250 IXR-e/e2 and 7750 SR-s, further models inside the drafted datasheets.
+- Not equipment datasheets, skipped: `ai-transparency-datasheet-*` (3), `cortex-cloud-privacy-datasheet.pdf`, `device-security-privacy.pdf`, `precision-ai-pro-bundle.pdf` (Palo Alto software, privacy and AI documents).
+
+### Labelling sheets (steps 7-9)
+
+- `data/labels/sections/<rfp_id>_sections.csv` for the 21 test RFPs: 5,363 sections in total (29 to 615 per RFP), empty `category`, no prediction. The test RFP texts were not read for this, only counted.
+- `data/labels/checklist/<rfp_id>_checklist.csv` (21 blank templates), `data/labels/compliance_cases.csv` (blank), `docs/implementation/labelling_guide.md` (SRS quotations, team decisions to write down before labelling).
+- Agreement check: `agreement` command (below). Tests: `backend/tests/unit/test_benchmark_data.py` (12 tests); the unit suite passes (89 tests); ruff clean.
+
+### Findings and notes for the team
+
+1. **The labelling load is large.** The production splitter cuts the RFPs into clause-level and table-row sections (5,363 sections in the 21 test RFPs; on development RFP-03 it produces 780 sections of a median of 55 characters, many of them rows such as "Total"). QUA-1 labels every section, so this is thousands of rows. Options for the team: label a random sample of sections per RFP, or improve the splitter first (it is measured as it is; changing it changes the benchmark). I did not change it.
+2. **Privacy.** `data/labels/sections/*.csv` contain up to 1,200 characters of RFP text per section. They are not covered by the two ignore rules you asked for. Add `data/labels/sections/` to `.gitignore` or keep them out of commits; I committed nothing under `data/`.
+3. Test RFP use: first pages and file names of all RFPs for the inventory, an overlap computation of all RFPs for duplicate detection, and the section export. No test RFP was classified, run through the checklist or compliance code, or used for any config change.
+4. Docker was not running in this environment, so the commands were run in a Python 3.12 virtual environment (outside the repository) with the pinned packages of `requirements.txt` (without the Hugging Face models). The AI measurements (`qua1`-`qua3`) were not run (no labels yet).
+
+### Commands
+
+Labellers: copy each template `X.csv` to `X_A.csv` and `X_B.csv` (for sections: `RFP-01_sections_A.csv`), fill in `category` (or `document_name`/`mandatory`/`page`, or `expected_rating`), then:
+
+```bash
+# Agreement (percent agreement, Cohen's kappa, list of items to resolve)
+cd backend
+python -m evaluation.benchmark_data agreement ../data/labels/sections --key section_id --label category --context heading --disagreements ../data/labels/sections_disagreements.csv
+python -m evaluation.benchmark_data agreement ../data/labels/checklist --key document_name --label mandatory --context page --disagreements ../data/labels/checklist_disagreements.csv
+python -m evaluation.benchmark_data agreement ../data/labels/compliance_cases_A.csv --key case_id --label expected_rating --context requirement_text --disagreements ../data/labels/cases_disagreements.csv
+```
+
+After resolving, the resolved file is the benchmark file: sections in `data/labels/sections/RFP-xx_sections.csv` (the template file itself, `category` filled), checklist in `RFP-xx_checklist.csv` (the `document_name` column is the answer key), cases in `compliance_cases.csv`.
+
+Specifications: open each cited page, set `verified` to `yes` for the rows that match the datasheet, then:
+
+```bash
+cd backend
+python -m evaluation.benchmark_data check-specifications --specifications ../data/specs/specifications.csv --datasheet-dir ../data/raw/datasheets
+python -m evaluation.benchmark_data export-verified-specifications --specifications ../data/specs/specifications.csv --output ../data/specs/verified_import.csv
+docker compose run --rm -v "$PWD/data:/data" backend python -m app.cli import-specifications /data/specs/verified_import.csv --org-id <organisation UUID>
+```
+
+Evaluation (after labels are resolved and the verified specifications exist):
+
+```bash
+cd backend
+python -m evaluation.benchmark_data build-evaluation-inputs --split ../data/split.csv --checklist-dir ../data/labels/checklist --cases ../data/labels/compliance_cases.csv --specifications ../data/specs/specifications.csv --output-dir ../data/evaluation_inputs
+cd ..
+docker compose run --rm --entrypoint sh -v "$PWD/data:/benchmark" backend -c '
+python -m evaluation --results-dir /benchmark/results qua1 /benchmark/labels/sections/RFP-*_sections.csv &&
+python -m evaluation --results-dir /benchmark/results qua2 --rfp-dir /benchmark/rfps/test --answer-key /benchmark/evaluation_inputs/answer_key.csv &&
+python -m evaluation --results-dir /benchmark/results qua3 --cases /benchmark/evaluation_inputs/qua3_cases.csv --specifications /benchmark/specs/verified_import.csv'
+```
+
+Rebuild the split and the sheets from `data/inventory.csv`: `python -m evaluation.benchmark_data split --inventory ../data/inventory.csv --raw-dir ../data/raw/rfps --rfps-dir ../data/rfps --output ../data/split.csv --seed 42`, then `export-labelling-sections --split ../data/split.csv --rfps-dir ../data/rfps --output-dir ../data/labels/sections` (this overwrites filled sheets: run it only before labelling).
+
+What the team must do next: (1) write the three decisions at the end of `labelling_guide.md`; (2) decide how to handle the labelling load (finding 1); (3) label (two labellers), run the agreement check, resolve; (4) verify the specification rows and draft the rest; (5) write the QUA-3 cases; (6) confirm decisions I66-I71; (7) run the evaluation and copy numbers only from the `run.json` files.
