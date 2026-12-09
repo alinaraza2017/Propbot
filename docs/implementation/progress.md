@@ -112,6 +112,13 @@
   - duplicate decision I63 was merged into I8
 - Tests: 157 pass. ruff and ESLint are clean.
 
+## Docker run and integration tests (follow-up 2)
+
+- Integration tests: with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db`, `pytest tests/integration` first failed on 5 tests (the splitter merged the short sections of the test documents, I75). After the fix the whole suite passes: 99 unit + 80 integration tests (the unit count includes the new downloader test); ruff clean.
+- Clean stack (`docker compose up -d --build` on an empty volume): all services start, the `migrate` container applies revision 0001 and exits 0, and PostgreSQL contains the schema (OPS-4). The first start needed the models: the API only listens after `download-models` (more than 6 GB before the I75 filter). `GET /api/health` then returns `{"status":"degraded","api":"up","postgresql":"up","chromadb":"up","openai":"down"}`: **not green**, because `PROPBOT_OPENAI_API_KEY` in `.env` is empty. It turns green only with a real key (OPS-2).
+- Verified-specification import against the real database (step 4): copy of the table with the first and last row marked `verified` (test rows, not a real verification) → `export-verified-specifications` wrote 2 rows → `python -m app.cli import-specifications … --org-id <org>` in the backend container answered "2 model specifications imported." and `proposed_models` holds Arista 7050DX4-32S and Nokia 7750 SR-2s (`spec_source` database, `spec_confirmed` true, parameters with their units). The organisation "Import Test Org" in the local development database was created by SQL for this test.
+- **Not done**: the end-to-end smoke test through the web UI (step 3), the screenshots (step 5), the M0-M7 confirmation (step 6) and the merge into main (step 7). Blockers: no OpenAI key (checklist generation, compliance matching and a green `/health` need it) and no browser automation in this environment (no Playwright or browser driver; the screenshots need one). The strict count of FRs fully done and verified is 34 of 45 (the 11 others need real models or OpenAI, a timing run, or lack a test that cites FR-9.2); it is provisional until the UI run is repeated.
+
 ## Benchmark data preparation (Phase 1 evaluation) – done, labels pending
 
 Done without asking, as instructed. Nothing under `data/` is committed: `data/raw/` and `data/rfps/` are in `.gitignore`, and `data/labels/sections/` holds excerpts of RFP text (see "Notes for the team").
