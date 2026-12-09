@@ -1,0 +1,113 @@
+# Progress log
+
+## Waiting for team data
+
+- Real client format patterns (detection strings and heading rules) for PTCL, OGDCL, Zong and Telenor → `backend/config/client_formats.json` (D2).
+- Specification CSV/JSON of the OEM models for the internal specification database → `python -m app.cli import-specifications <file>` (D10).
+- Labelled benchmark set (≥ 20 RFPs from ≥ 3 clients): section category labels, checklist answer keys and the QUA-3 rating CSV (M8).
+- Review of the equipment/protocol phrase lists, delivery-scope cues, closing-date phrases and zero-shot label wording (`backend/config/*.json`).
+- Review of the checklist team mapping and modal verbs (`backend/config/checklist_rules.json`, FR-2.2, FR-2.3).
+- OEM datasheets (PDF) of the models the team proposes, to check the parameter extraction rules (D10).
+- PER-4 measurement on the reference server (`python -m loadtest`) and the bcrypt cost choice (decision I58).
+
+## M0 Project setup – done
+
+- Built: monorepo (`backend/`, `frontend/`, `deploy/`), `docker-compose.yml` with db (postgres:15), migrate, backend, frontend (nginx, TLS 1.2+, self-signed certificate), chromadb, clamav, mailpit; `.env.example`; pydantic settings with every tuning value (OPS-5); JSON logs with request ID, user ID and duration, 30-day rotation (OPS-1); `/health` for API, PostgreSQL, ChromaDB and OpenAI (OPS-2); CLI `migrate`, `download-models`, `healthcheck`; ruff, ESLint, Prettier, pytest.
+- Try it: `cp .env.example .env`, set the secrets, `docker compose up --build`, open https://localhost:8443, `curl -k https://localhost:8443/api/health`.
+- Tests: `unit/test_health_service.py`, `integration/test_health_endpoint.py` pass; ruff and ESLint clean.
+- Decisions: I4, I5, I6, I7 in `decisions.md`.
+- Note: the build container used for development cannot reach Hugging Face, GitHub releases, the PyTorch CPU index or the OpenAI API, so the full image build and the real-model runs are verified on the team machine; all logic is tested with fakes and a real PostgreSQL 15.
+
+## M1 Database – done
+
+- Built: 16 SQLAlchemy entities (Table 3.7 Phase-1 tables) with the enums role_enum, status_enum, category_enum, req_status_enum; migration `0001` with tsvector + GIN index on projects, unique (project_id, req_code), CHECK constraints for rating/kind/match_score/justification, and the grants of D14 (application role: INSERT and SELECT only on audit_logs).
+- Try it: `docker compose run --rm migrate`, then `psql -U propbot_app -c "DELETE FROM audit_logs"` → permission denied.
+- Tests: `integration/test_database_schema.py` (FR-15.4, FR-9.3, FR-13.1, FR-1.10) pass; migration upgrade → downgrade → upgrade checked.
+- Decisions: I1, I2, I9.
+
+## M2 Security and administration – done
+
+- Built: JWT HS256 sessions (24 h) with `token_version` and `is_active` checked on every protected request (FR-13.4, FR-13.5); bcrypt hashing; password rule (SEC-7); lockout after 5 failures in 15 min for 15 min (SEC-7); per-IP rate limit on sign-in, reset and activation (SEC-8); RBAC with the five roles (403 with no data, SEC-1); org-scoped repository base class (FR-12.2); invitations with 48 h links and resend (FR-13.2); deactivation (FR-13.5); 1 h single-use reset links (FR-13.6); workspaces with vault root, ChromaDB collection, validated logo and invited Org Admin (FR-12.1–12.3); insert-only audit log with filter, CSV export (FR-15.1–15.5); upload validator (signature, 50 MB, ClamAV, SEC-9); CLI `create-super-admin`.
+- Screens: W-01 Login, W-02 Forgot Password, W-03 Reset Password, W-04 Activate Account, W-34 Organisations, W-35 Create Workspace, W-36 User Management, W-37 Invite User, W-38 Deactivate User, W-41 Audit Log; role-based sidebar and top bar. W-42 (project timeline) comes with projects in M3.
+- Try it: `docker compose run --rm backend python -m app.cli create-super-admin --email you@company.com --name "Platform Admin"`, sign in at https://localhost:8443, create a workspace, open the invitation in Mailpit (http://localhost:8025), activate, invite users.
+- Tests: `unit/test_user_account_rules.py`, `unit/test_security_components.py`, `integration/test_auth_api.py`, `integration/test_administration_api.py`, `integration/test_audit_log_api.py` – 46 tests pass; ruff and ESLint clean; browser smoke run of the whole flow (workspace → activation → invitation → audit log) without console errors.
+- Decisions: I10–I17.
+
+## M3 Projects and vault – done
+
+- Built: project repository with the GIN-indexed tsvector search (name/client A, entities B, RFP text C), filters for telecom company, equipment type, date range and status (FR-9.3); manual status changes along Figure 3.48 with STATUS_CHANGE audit (FR-9.6); vault overview and folder listing for /RFP, /Drafts, /Approved, /Submission under `/vault/<org_id>/<project_id>/` with downloads limited to listed files (FR-9.1, FR-9.2, FR-9.5); project timeline from the audit log (FR-15.6); project filter on the audit log (FR-15.3).
+- Screens: W-05 Projects Dashboard, W-25 Project Vault, W-47 Read-only Vault View, W-26 Project Vault Folder View, W-42 Project Timeline; top-bar search opens the vault search; project tabs.
+- Try it: projects appear once an RFP is uploaded (M4). Search from the top bar, open a project, browse its folders, change its status, open the Timeline tab.
+- Tests: `integration/test_project_api.py` (FR-9.1, FR-9.3, FR-9.6, FR-12.2, FR-15.6, SEC-1, PER-5 with 500 projects < 3 s) – 54 tests pass; ruff and ESLint clean; browser smoke run of W-05, W-25, W-26.
+- Decisions: I18–I25.
+
+## M4 RFP upload and parsing – done
+
+- Built: upload that creates the project, its team membership and vault folders, stores the file in /RFP after signature, size and ClamAV checks, and audits PROJECT_CREATION, RFP_UPLOAD or UPLOAD_REJECTED (FR-1.1, SEC-9); LangGraph pipeline in `app/ai/` – PyMuPDF/python-docx text extraction (FR-1.2), client format detection with generic fallback and notice (FR-1.6), section splitting (D1), zero-shot classification with facebook/bart-large-mnli (FR-1.3), spaCy NER + EntityRuler for equipment, quantities, protocols and specification values (FR-1.4), delivery scope by phrases and dependency parse (FR-1.5), requirement extraction with REQ-xxx IDs and D7 constraints (FR-1.10), closing-date candidates (FR-1.9); background parsing in two committed stages with timing and the Figure 3.49 states, retry from Failed and start-up recovery (FR-1.7, REL-5, REL-6); re-labelling (FR-1.8), closing-date confirmation, requirement accept/edit/merge/reject, all audited (FR-15.1); rule files in `backend/config/` loaded by `RuleConfig` (OPS-5).
+- Screens: W-06 RFP Upload & Parsing (new project form, drag and drop, progress, summary cards, section tabs), W-07 Re-label Section, W-08 Confirm Bid Closing Date, W-09 Requirement Registry, W-10 upload errors and retry; "+ New Project" in the sidebar; project tabs RFP Analysis and Requirements.
+- Try it: sign in as a Presales Engineer, click "+ New Project", enter a name and telecom company, drop a .pdf or .docx RFP; watch the progress, re-label a section, confirm the closing date, review requirements on the Requirements tab.
+- Tests: `unit/test_rfp_parsing_components.py` (FR-1.2–1.6, FR-1.9, FR-1.10) and `integration/test_rfp_api.py` (FR-1.1, FR-1.3–FR-1.10, SEC-1, SEC-9, FR-12.2, REL-5, REL-6) – 81 tests pass with a fake classifier and a blank spaCy pipeline; ruff and ESLint clean; browser smoke run of W-06–W-10 without console errors (except the expected 422 of the rejected test file).
+- Not verified here: the real bart-large-mnli and en_core_web_trf models (no access to Hugging Face from the build environment) and the FR-1.7/PER-1 timings on the reference server – run a 100-page RFP after `docker compose up` and read `classified_seconds` / `extracted_seconds` in the RFP_PARSING audit record.
+- Decisions: I26–I38.
+
+## M5 Submission checklist – done
+
+- Built: `ChecklistExtractor` (GPT-4o-mini structured JSON over chunked section text, parallel calls, modal-verb rule for mandatory/optional, team from the section category, merge by normalised name) and `ChecklistService` following Figure 3.28 without the evaluation step: generate (FR-2.1–FR-2.4) with token usage recorded (OPS-3) and CHECKLIST_GENERATION audit, custom items (FR-2.7), mandatory/optional change (FR-2.2), one-click tick-off with an optional file checked like every upload and saved to /Drafts (FR-2.5, SEC-9); every call returns the live counters (collected, outstanding, missing mandatory documents). OpenAI failures return 503 with a retry message and change nothing (REL-5).
+- Screens: W-11 Submission Checklist (progress bar, filters by status and team, type change, Mark collected / Upload, attached file link, missing mandatory list, Generate with Retry), W-12 Add Custom Checklist Item; project tab "Checklist".
+- Try it: open a parsed project, Checklist tab → "Generate Checklist", tick items off or upload a file, add a custom item.
+- Tests: `unit/test_checklist_extractor.py` (FR-2.1–FR-2.4) and `integration/test_checklist_api.py` (FR-2.1–FR-2.5, FR-2.7, SEC-1, SEC-9, FR-12.2, REL-5, OPS-3) – 97 tests pass with a fake LLM client; ruff and ESLint clean; browser smoke run of W-11 and W-12 (forced OpenAI failure → Retry → items, custom item, tick-off, file upload) without console errors except the forced 503.
+- Not verified here: real GPT-4o-mini answers (no OpenAI access from the build environment); QUA-2 checklist recall is measured with the M8 harness once the team supplies answer keys.
+- Decisions: I39–I44.
+
+## M6 Compliance matrix – done
+
+- Built: proposed models (up to 3 per project, FR-3.1, FR-3.8) with specifications from the internal database (import command) or extracted from an uploaded datasheet PDF and confirmed parameter by parameter (FR-3.2, D10); `ComplianceService.run()` following Figure 3.31 – rule-based FC/PC/NC with unit normalisation and the configurable 10 % tolerance (FR-3.3, D7, D8), descriptive matching with text-embedding-3-small, in-memory cosine top-k and the ms-marco cross-encoder (FR-3.9, D9), reason, evidence and needs-review flag on every row (FR-3.10); percentage per model (FR-3.4); NC disqualification-risk label (FR-3.5); override with mandatory justification, audited and kept across re-runs (FR-3.6); formatted .xlsx export with openpyxl into /Approved (FR-3.7); a failed run keeps the last saved matrix (REL-6); token usage per project/feature (OPS-3); audit records SPECIFICATION_CONFIRMED, COMPLIANCE_MATRIX_CREATION, COMPLIANCE_OVERRIDE, DOCUMENT_EXPORT.
+- Screens: W-13 Specification Retrieval, W-14 Compliance Matrix (inputs, per-model score, matrix, legend, export, Retry on failure), W-15 Override Compliance Rating; project tab "Compliance".
+- Try it: load models with `docker compose run --rm backend python -m app.cli import-specifications /path/specs.csv --org-id <org>`; accept requirements on the Requirements tab; Compliance tab → add up to three models → "Review specifications" (upload and confirm datasheets) → "Run Compliance Check" → override a rating → "Export to Excel".
+- Tests: `unit/test_compliance_rules.py` (FR-3.3–FR-3.6, FR-3.9, FR-3.10, D7), `unit/test_compliance_components.py` (FR-3.2, FR-3.7, FR-3.9, D10), `integration/test_compliance_api.py` (FR-3.1–FR-3.10, REL-5, REL-6, OPS-3, SEC-1, SEC-9, FR-12.2, PER-2 with 100 requirements × 3 models) – 136 tests pass; ruff and ESLint clean; browser smoke run of W-13, W-14, W-15 and the export without console errors.
+- Not verified here: the real cross-encoder and text-embedding-3-small (no model or OpenAI access in the build environment); PER-2 must be re-measured on the reference server – the run's `duration_seconds` is in the COMPLIANCE_MATRIX_CREATION audit record.
+- Decisions: I45–I51.
+
+## M7 Hardening – done
+
+- OPS-3 token budget: `AiUsageService` records the tokens of every OpenAI call (checklist extraction, compliance matching) and checks the organisation's monthly budget before each AI request. At 100 % the request is refused with 429 while non-AI functions keep working; the call that first reaches 80 % emails the active Org Admins. The pure rules are in `TokenBudget` (calendar month in the local time zone).
+- REL-5: the Retry button on the checklist and compliance screens is shown only for errors that can be retried (server unreachable or 503); `useSubmit` exposes `isRetryable` from `ApiError`.
+- SEC-1, SEC-3: every endpoint was reviewed. The review is kept as `integration/test_rbac_matrix.py`: the permission of every route matches the reviewed table, each of the five roles gets 403 with only `detail` where it lacks the permission, and every project route answers 404 to another organisation. No gaps were found.
+- PER-4: `backend/loadtest` (20 temporary users of one organisation, concurrent sign-in batches and concurrent token validation, timestamped `summary.json` and `samples.csv`). In the development container, token validation passed at both bcrypt costs; sign-in with 10 simultaneous sign-ins failed at cost 12 (max 918.7 ms) and passed at cost 10 (max 247.9 ms). The team decision is logged as I58; the official measurement must be on the reference server.
+- OPS-4 fixes: uvicorn now trusts nginx's `X-Forwarded-For`, so the per-IP sign-in limit no longer applies to all users together (I55); every tuning variable of `.env.example` now reaches the backend container (I56); `PROPBOT_BCRYPT_ROUNDS` and `PROPBOT_AI_BUDGET_WARNING_RATIO` were added. Migrations already run automatically in the one-shot `migrate` container before the API starts. Chapter 4 notes section 8 (deployment) is written.
+- Tests: `unit/test_token_budget.py`, `integration/test_token_budget_api.py` (OPS-3), `integration/test_rbac_matrix.py` (SEC-1, SEC-3, FR-12.2, FR-13.1), `unit/test_latency_report.py` (PER-4) – 147 tests pass; ruff and ESLint clean; Vite build passes.
+- Not verified here: `docker compose up` itself (Docker is not available in the build environment). The compose file was checked as YAML and against `.env.example`.
+- Decisions: I52–I58.
+
+## M8 Evaluation harness – done
+
+- Built: `backend/evaluation/` with `python -m evaluation export-sections | qua1 | qua2 | qua3`. It uses the production splitter, zero-shot classifier, checklist pipeline (stage 1 + GPT-4o-mini extractor) and the rule path (ConstraintParser → `Constraint.evaluate`). Each measurement writes a timestamped results folder with `run.json` (input hashes, model names and revisions, package versions, rule-file hashes, summary), CSV tables and a confusion-matrix PNG for QUA-1 and QUA-3. Input formats and the matching rule are in `backend/evaluation/README.md`.
+- Tests: `unit/test_evaluation_metrics.py` (metrics, matching rule, QUA-1 and QUA-3 runners with synthetic fixtures), `integration/test_evaluation_harness.py` (QUA-2 runner through the container pipeline with fakes, export and QUA-3 through the CLI, invalid input) – 157 tests pass; ruff clean.
+- No measurement has been run: the labelled benchmark set is team data (see "Waiting for team data"). The confusion-matrix layout was checked with a rendered sample in the session scratchpad only; it is not a result.
+- Decisions: I59–I62, I64; I8 extended (PNG drawing).
+
+## M9 Chapter-4 notes – done
+
+- `chapter4_notes.md` now covers every CLAUDE.md section 8 item:
+  - methodology
+  - the three core algorithms in numbered pseudocode, checked line by line against the code:
+    - zero-shot section classification (FR-1.3)
+    - rule-based compliance evaluation with unit normalisation and the compliance percentage (FR-3.3, FR-3.4)
+    - descriptive matching with retrieval and reranking (FR-3.9, FR-3.10)
+  - models
+  - evaluation procedure and definitions
+  - security techniques
+  - external APIs/SDKs
+  - REST endpoints, checked against the 50 routes of the application
+  - deployment
+  - a summary of the deviations
+- `class_mapping.md` was completed:
+  - added `RFPSection.classify()`, `RFPSection.extractEntities()` and `EntityExtractor.modalVerbOf()`
+  - removed a duplicate row
+  - added a list of the designed classes and operations not built in Phase 1
+  - added the tooling outside the design (harness, load test)
+- Self-review fixes:
+  - the load-test files now hold one class each
+  - the remaining multi-class files are logged as I65
+  - duplicate decision I63 was merged into I8
+- Tests: 157 pass. ruff and ESLint are clean.

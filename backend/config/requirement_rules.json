@@ -1,0 +1,5 @@
+{
+  "_comment": "FR-1.10, D6. Modal verbs that make a sentence a requirement, and the section categories searched.",
+  "modal_phrases": ["shall", "must", "should", "will", "is required to", "are required to"],
+  "categories": ["technical", "presales"]
+}

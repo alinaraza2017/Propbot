@@ -1,0 +1,7 @@
+{
+  "_comment": "FR-1.5. Verb lemmas and keyword phrases per delivery scope; a verb counts when the parser finds it governing an object, a keyword phrase counts on its own.",
+  "supply": { "verbs": ["supply", "deliver", "provide", "furnish"], "phrases": ["supply of", "delivery of"] },
+  "deploy": { "verbs": ["deploy", "install", "commission"], "phrases": ["installation and commissioning", "deployment of"] },
+  "configure": { "verbs": ["configure", "integrate"], "phrases": ["configuration of", "integration with"] },
+  "migrate": { "verbs": ["migrate"], "phrases": ["migration of", "cutover"] }
+}

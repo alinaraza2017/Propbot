@@ -1,0 +1,19 @@
+{
+  "_comment": "FR-1.6, D1, D2. Detection strings and heading patterns per telecom client. The client-specific lists are intentionally empty until the team supplies real patterns (Waiting for team data); until then every RFP uses the generic rules.",
+  "generic": {
+    "heading_patterns": [
+      "^(?:section|chapter|part)\\s+\\d+(?:\\.\\d+)*\\b",
+      "^\\d+(?:\\.\\d+){0,3}\\.?\\s+[A-Z]",
+      "^[A-Z]\\.\\s+[A-Z]",
+      "^(?:annex|annexure|appendix|schedule)\\s+[A-Z0-9]+\\b"
+    ],
+    "max_heading_words": 14,
+    "heading_font_ratio": 1.15
+  },
+  "clients": {
+    "PTCL": { "detection_strings": [], "heading_patterns": [] },
+    "OGDCL": { "detection_strings": [], "heading_patterns": [] },
+    "Zong": { "detection_strings": [], "heading_patterns": [] },
+    "Telenor": { "detection_strings": [], "heading_patterns": [] }
+  }
+}

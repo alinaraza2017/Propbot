@@ -1,0 +1,21 @@
+{
+  "_comment": "D7. Phrases before a value that name the operator, cues that make a sentence a yes/no requirement, and the yes/no features (feature name -> phrases). Wording rules only.",
+  "operator_phrases": {
+    ">=": ["at least", "minimum of", "minimum", "min.", "not less than", "no less than", ">=", "≥", "or more", "or higher"],
+    "<=": ["at most", "maximum of", "maximum", "max.", "not more than", "no more than", "not exceed", "not to exceed", "<=", "≤", "up to"],
+    "=": ["exactly", "equal to", "="]
+  },
+  "boolean_cues": ["\\bsupport", "\\bcomply", "\\bcompliant", "\\bcapable", "\\bequipped with", "\\bprovide", "\\binclude"],
+  "boolean_features": {
+    "redundant power supply": ["redundant power supply", "dual power supply", "redundant psu", "dual psu"],
+    "hot-swappable modules": ["hot-swappable", "hot swappable"],
+    "ipv6": ["ipv6"],
+    "mpls": ["mpls"],
+    "bgp": ["bgp"],
+    "ospf": ["ospf"],
+    "netconf": ["netconf"],
+    "snmp": ["snmp"]
+  },
+  "parameter_stopwords": ["shall", "must", "should", "will", "be", "have", "has", "with", "of", "a", "an", "the", "support", "provide", "minimum", "maximum", "at", "least", "most", "not", "less", "more", "than", "and", "or", "per", "each", "required", "to", "is", "are", "offered", "proposed", "solution", "equipment"],
+  "max_parameter_words": 4
+}

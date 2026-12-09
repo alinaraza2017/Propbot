@@ -1,0 +1,6 @@
+{
+  "_comment": "D11. Responsible team per section category, and modal verbs deciding mandatory or optional (FR-2.2 business rule: shall/must/should -> mandatory, may -> optional). Sentences are cut into chunks of PROPBOT_CHECKLIST_CHUNK_CHARS for the LLM.",
+  "team_by_category": { "technical": "presales", "presales": "presales", "commercial": "sales", "legal": "sales", "financial": "finance" },
+  "mandatory_modals": ["shall", "must", "should", "is required to", "are required to"],
+  "optional_modals": ["may"]
+}

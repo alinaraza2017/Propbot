@@ -1,0 +1,11 @@
+{
+  "_comment": "FR-1.3, D3. Zero-shot hypothesis template and the wording of the five fixed labels (keys must stay the five categories).",
+  "hypothesis_template": "This section of a telecom tender document is about {}.",
+  "labels": {
+    "technical": "technical specifications and equipment requirements",
+    "commercial": "commercial terms, delivery and payment conditions",
+    "financial": "financial bids, prices, securities and bank guarantees",
+    "legal": "legal terms, contract conditions and liabilities",
+    "presales": "bidder qualification, experience and submission instructions"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "_comment": "FR-1.9, D12. Phrases that introduce the bid closing date; the date itself is parsed with python-dateutil from the text that follows (window in characters).",
+  "keywords": ["closing date", "bid closing", "submission deadline", "deadline for submission", "last date", "due date", "bids must be submitted by", "bids shall be submitted by", "proposals must reach"],
+  "window_chars": 120
+}

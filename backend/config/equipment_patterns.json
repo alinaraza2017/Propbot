@@ -1,0 +1,5 @@
+{
+  "_comment": "FR-1.4, D5. EntityRuler phrase patterns (case-insensitive). Generic telecom vocabulary only; the team extends the lists.",
+  "EQUIPMENT": ["router", "core router", "edge router", "switch", "core switch", "access switch", "firewall", "load balancer", "OLT", "ONT", "server", "storage array", "optical transceiver", "SFP", "DWDM", "radio unit", "antenna", "UPS", "rack"],
+  "PROTOCOL": ["BGP", "OSPF", "IS-IS", "MPLS", "LDP", "RSVP-TE", "VXLAN", "EVPN", "IPv4", "IPv6", "SNMP", "NETCONF", "LACP", "VRRP", "QoS", "802.1Q", "TACACS+", "RADIUS", "IPsec", "SSH"]
+}
