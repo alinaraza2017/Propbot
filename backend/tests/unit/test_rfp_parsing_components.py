@@ -1,5 +1,6 @@
 """Unit tests of the RFP parsing components (Module 1) with a blank spaCy pipeline and synthetic text."""
 
+import dataclasses
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -72,7 +73,8 @@ def test_splitter_uses_numbered_headings_of_generic_rules() -> None:
         ["Invitation to bid", "1. Technical Requirements", "The router shall support BGP.", "2. Legal Terms", "x."]
     )
     document = DocumentTextExtractor().extract(content, FileKind.PDF)
-    sections = SectionSplitter(RULES.heading_rules()).split(document, None)
+    rules = dataclasses.replace(RULES.heading_rules(), min_section_chars=0)
+    sections = SectionSplitter(rules).split(document, None)
     assert [section.heading for section in sections] == ["Preamble", "1. Technical Requirements", "2. Legal Terms"]
     assert "support BGP" in sections[1].text
 

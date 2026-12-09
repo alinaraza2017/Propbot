@@ -1,5 +1,6 @@
 """Labelling sheets with the sections of benchmark RFPs (QUA-1)."""
 
+import random
 from pathlib import Path
 from typing import Final
 
@@ -17,23 +18,31 @@ class LabellingSectionExporter:
     and `text` follow so that the same file can be read by `qua1` after labelling;
     `text` is the production classifier input, `position` equals `section_id`. No
     predicted category is written, so the labels stay independent of the model.
-    Supports QUA-1.
+    An RFP with more than `max_sections` sections gets a random sample of `max_sections`
+    sections (fixed seed, kept in document order, `section_id` = position in the full
+    list) on the sheet; the full list goes to `full_dir`. Supports QUA-1.
     """
 
-    def __init__(self, exporter: SectionExporter, start_chars: int) -> None:
-        """Keep the production section exporter and the length of the `text_start` preview."""
+    def __init__(self, exporter: SectionExporter, start_chars: int, max_sections: int, seed: int) -> None:
+        """Keep the production section exporter, the preview length and the sampling rule."""
         self._exporter = exporter
         self._start_chars = start_chars
+        self._max_sections = max_sections
+        self._seed = seed
 
-    def export(self, rfp_path: Path, output_dir: Path) -> int:
-        """Write the sheet of `rfp_path` into `output_dir` and return the number of sections."""
+    def export(self, rfp_path: Path, output_dir: Path, full_dir: Path) -> tuple[int, int]:
+        """Write the sheet into `output_dir` and the full list into `full_dir`; return (all, on the sheet)."""
         rows = self._exporter.rows([rfp_path])
-        BenchmarkCsv.write(
-            output_dir / f"{rfp_path.stem}_sections.csv",
-            LABELLING_COLUMNS,
-            (
-                (position, heading, text[: self._start_chars], page, category, file_name, position, text)
-                for file_name, position, page, heading, text, category in rows
-            ),
-        )
-        return len(rows)
+        BenchmarkCsv.write(full_dir / f"{rfp_path.stem}_sections_full.csv", LABELLING_COLUMNS, self._table(rows))
+        sampled = rows
+        if len(rows) > self._max_sections:
+            chosen = sorted(random.Random(self._seed).sample(range(len(rows)), self._max_sections))
+            sampled = [rows[index] for index in chosen]
+        BenchmarkCsv.write(output_dir / f"{rfp_path.stem}_sections.csv", LABELLING_COLUMNS, self._table(sampled))
+        return len(rows), len(sampled)
+
+    def _table(self, rows) -> list[tuple]:
+        return [
+            (position, heading, text[: self._start_chars], page, category, file_name, position, text)
+            for file_name, position, page, heading, text, category in rows
+        ]

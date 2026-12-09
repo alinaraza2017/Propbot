@@ -9,3 +9,7 @@ backend/evaluation/results/
 backend/loadtest/results/
 data/raw/
 data/rfps/
+data/labels/
+data/evaluation_inputs/
+data/results/
+data/client_patterns_draft.md

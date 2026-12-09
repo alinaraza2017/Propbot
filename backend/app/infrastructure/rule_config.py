@@ -53,7 +53,16 @@ class RuleConfig:
     def heading_rules(self) -> HeadingRules:
         """Generic heading rules of the section splitter (D1)."""
         raw = self._read("client_formats.json")["generic"]
-        return HeadingRules(tuple(raw["heading_patterns"]), raw["max_heading_words"], raw["heading_font_ratio"])
+        return HeadingRules(
+            tuple(raw["heading_patterns"]),
+            raw["max_heading_words"],
+            raw["heading_font_ratio"],
+            raw["max_numbered_depth"],
+            raw["toc_leader_dots"],
+            raw["min_title_word_ratio"],
+            raw["min_section_chars"],
+            raw["use_layout_headings"],
+        )
 
     def client_formats(self) -> tuple[ClientFormat, ...]:
         """The supported client formats with their detection strings (FR-1.6, D2)."""

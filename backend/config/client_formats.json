@@ -1,14 +1,18 @@
 {
-  "_comment": "FR-1.6, D1, D2. Detection strings and heading patterns per client. PTCL, OGDCL, Zong and Telenor stay empty until the team supplies their patterns. NTC, FBR, DUHS and NTISB-nCERT were written from the development RFPs only (RFP-03, RFP-04, RFP-07, RFP-10, RFP-11, RFP-23); sources are in data/client_patterns_draft.md and decision I66. Heading patterns are tried before the generic ones and are matched against lines of at most max_heading_words words.",
+  "_comment": "FR-1.6, D1, D2. Detection strings and heading patterns per client. PTCL, OGDCL, Zong and Telenor stay empty until the team supplies their patterns. NTC, FBR, DUHS and NTISB-nCERT were written from the development RFPs only (RFP-03, RFP-04, RFP-07, RFP-10, RFP-11, RFP-23); sources are in data/client_patterns_draft.md and decision I66. Numbered clauses are headings up to generic.max_numbered_depth; fragments shorter than generic.min_section_chars merge into the previous section; layout headings (font size, bold) are off unless generic.use_layout_headings is true (decision I72). Heading patterns are tried before the generic ones and are matched against lines of at most max_heading_words words.",
   "generic": {
     "heading_patterns": [
       "^(?:section|chapter|part)\\s+\\d+(?:\\.\\d+)*\\b",
-      "^\\d+(?:\\.\\d+){0,3}\\.?\\s+[A-Z]",
-      "^[A-Z]\\.\\s+[A-Z]",
-      "^(?:annex|annexure|appendix|schedule)\\s+[A-Z0-9]+\\b"
+      "^(?-i:[A-Z])\\.\\s+(?-i:[A-Z])[A-Za-z]{2,}",
+      "^(?:annex|annexure|appendix|schedule)\\s+(?-i:[A-Z0-9]+)\\b"
     ],
     "max_heading_words": 14,
-    "heading_font_ratio": 1.15
+    "heading_font_ratio": 1.15,
+    "max_numbered_depth": 1,
+    "toc_leader_dots": 4,
+    "min_title_word_ratio": 0.5,
+    "min_section_chars": 300,
+    "use_layout_headings": false
   },
   "clients": {
     "PTCL": { "detection_strings": [], "heading_patterns": [] },

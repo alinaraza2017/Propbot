@@ -80,6 +80,9 @@ class BenchmarkDataCli:
         sections.add_argument("--output-dir", type=Path, required=True)
         sections.add_argument("--set", dest="set_name", default=TEST_SET)
         sections.add_argument("--start-chars", type=int, default=300)
+        sections.add_argument("--full-dir", type=Path, required=True, help="folder for the full section lists")
+        sections.add_argument("--max-sections", type=int, default=30, help="sample size above this many sections")
+        sections.add_argument("--seed", type=int, required=True, help="seed of the section sample")
         agreement = commands.add_parser("agreement", help="percent agreement and Cohen's kappa of two labellers")
         agreement.add_argument("paths", nargs="+", type=Path, help="folders or labeller A files (…_A.csv)")
         agreement.add_argument("--key", required=True, help="column that identifies an item, e.g. section_id")
@@ -145,12 +148,22 @@ class BenchmarkDataCli:
                 settings.classifier_input_chars,
             ),
             arguments.start_chars,
+            arguments.max_sections,
+            arguments.seed,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)
+        arguments.full_dir.mkdir(parents=True, exist_ok=True)
         rows = [row for row in BenchmarkCsv.read(arguments.split, SPLIT_COLUMNS) if row["set"] == arguments.set_name]
-        for row in rows:
-            exporter.export(arguments.rfps_dir / arguments.set_name / row["copied_file"], arguments.output_dir)
-        print(f"{len(rows)} labelling sheets written to {arguments.output_dir}")
+        counts = [
+            exporter.export(
+                arguments.rfps_dir / arguments.set_name / row["copied_file"], arguments.output_dir, arguments.full_dir
+            )
+            for row in rows
+        ]
+        print(
+            f"{len(rows)} labelling sheets written to {arguments.output_dir}: "
+            f"{sum(on_sheet for _, on_sheet in counts)} of {sum(total for total, _ in counts)} sections to label"
+        )
 
     @staticmethod
     def _agreement(arguments: argparse.Namespace) -> None:

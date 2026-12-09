@@ -79,7 +79,7 @@ def test_labelling_sheet_has_an_empty_category_and_no_prediction_qua_1(tmp_path:
     rfp.add_heading("Technical requirements", level=1)
     rfp.add_paragraph("The switch shall support BGP. " * 30)
     rfp.add_heading("Payment terms", level=1)
-    rfp.add_paragraph("Payment is made within thirty days.")
+    rfp.add_paragraph("Payment is made within thirty days. " * 12)
     rfp_dir = tmp_path / "rfps" / "test"
     rfp_dir.mkdir(parents=True)
     rfp.save(rfp_dir / "RFP-01.docx")
@@ -90,6 +90,7 @@ def test_labelling_sheet_has_an_empty_category_and_no_prediction_qua_1(tmp_path:
     )
     command = ["export-labelling-sections", "--split", str(tmp_path / "split.csv")]
     command += ["--rfps-dir", str(tmp_path / "rfps"), "--output-dir", str(tmp_path / "labels")]
+    command += ["--full-dir", str(tmp_path / "full"), "--seed", "42"]
     assert BenchmarkDataCli().run(command) == 0
     with (tmp_path / "labels" / "RFP-01_sections.csv").open(newline="", encoding="utf-8") as sheet:
         rows = list(csv.DictReader(sheet))
@@ -289,3 +290,32 @@ def test_evaluation_inputs_skip_unlabelled_rows_and_reject_unknown_models_qua_2_
     assert (case["vendor"], case["model_number"], case["expected_rating"]) == ("Acme", "X1", "FC")
     BenchmarkCsv.write(cases, columns, [("C1", "RFP-01", "At least 5 Tbps", "M-99", "FC", "")])
     assert BenchmarkDataCli().run(command) == 1
+
+
+def test_labelling_sheet_samples_long_rfps_and_keeps_the_full_list_qua_1(tmp_path: Path):
+    """QUA-1: above the maximum the sheet holds a seeded sample in document order; the full list is kept apart."""
+    rfp = docx.Document()
+    for number in range(1, 8):
+        rfp.add_heading(f"Clause {number}", level=1)
+        rfp.add_paragraph("The switch shall support BGP. " * 30)
+    rfp_dir = tmp_path / "rfps" / "test"
+    rfp_dir.mkdir(parents=True)
+    rfp.save(rfp_dir / "RFP-01.docx")
+    BenchmarkCsv.write(
+        tmp_path / "split.csv",
+        ("rfp_id", "client_group", "original_file", "set", "copied_file"),
+        [("RFP-01", "A", "x.docx", "test", "RFP-01.docx")],
+    )
+    command = ["export-labelling-sections", "--split", str(tmp_path / "split.csv"), "--max-sections", "3"]
+    command += ["--rfps-dir", str(tmp_path / "rfps"), "--output-dir", str(tmp_path / "labels")]
+    command += ["--full-dir", str(tmp_path / "full"), "--seed", "42"]
+    assert BenchmarkDataCli().run(command) == 0
+    with (tmp_path / "labels" / "RFP-01_sections.csv").open(newline="", encoding="utf-8") as sheet:
+        sample = list(csv.DictReader(sheet))
+    with (tmp_path / "full" / "RFP-01_sections_full.csv").open(newline="", encoding="utf-8") as full_list:
+        full = list(csv.DictReader(full_list))
+    assert len(full) == 7
+    assert len(sample) == 3
+    ids = [int(row["section_id"]) for row in sample]
+    assert ids == sorted(ids)
+    assert all(row == next(item for item in full if item["section_id"] == row["section_id"]) for row in sample)
