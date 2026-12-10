@@ -37,6 +37,12 @@ class ConstraintParser:
             )
             for operator, phrases in rules.operator_phrases.items()
         ]
+        # The same phrases anywhere in a clause, for "minimum cooling capacity of 25 kW". Worded phrases only.
+        self._distant_operators = [
+            (operator, re.compile(rf"(?<![a-z])(?:{'|'.join(worded)})(?![a-z])", re.IGNORECASE))
+            for operator, phrases in rules.operator_phrases.items()
+            if (worded := [re.escape(p) for p in sorted(phrases, key=len, reverse=True) if p[0].isalpha()])
+        ]
         self._boolean_cue = re.compile("|".join(rules.boolean_cues), re.IGNORECASE) if rules.boolean_cues else None
         self._stopwords = frozenset(word.lower() for word in rules.parameter_stopwords)
 
@@ -51,10 +57,14 @@ class ConstraintParser:
         unit = self._unit_table.unit_of(match.group("unit"))
         before = text[: match.start()]
         operator, operator_start = self._operator_before(before)
+        parameter = None
+        if operator is None:
+            operator, parameter = self._distant_operator(before)
         if operator is None:
             operator = self._unit_table.default_operator(unit.dimension)
-        parameter = self._parameter_after(text[match.end() :]) if operator_start is None else None
-        parameter = parameter or self._parameter_before(before[:operator_start] if operator_start else before)
+        if parameter is None:
+            parameter = self._parameter_after(text[match.end() :]) if operator_start is None else None
+            parameter = parameter or self._parameter_before(before[:operator_start] if operator_start else before)
         value = float(match.group("value").replace(",", ""))
         return Constraint(parameter=parameter or unit.dimension, operator=operator, value=value, unit=unit.symbol)
 
@@ -75,6 +85,22 @@ class ConstraintParser:
             if found:
                 return operator, offset + found.start()
         return None, None
+
+    def _distant_operator(self, before: str) -> tuple[str | None, str | None]:
+        """The last operator phrase of the value's clause and the words between it and the value."""
+        clause = _CLAUSE_END.split(before)[-1]
+        found = [
+            (match.end(), operator)
+            for operator, pattern in self._distant_operators
+            for match in pattern.finditer(clause)
+        ]
+        if not found:
+            return None, None
+        end, operator = max(found)
+        words = [word for word in _WORD.findall(clause[end:]) if word.lower() not in self._stopwords]
+        if len(words) > self._rules.max_parameter_words:
+            return None, None
+        return operator, " ".join(words).lower() or None
 
     def _parameter_after(self, after: str) -> str | None:
         clause = _CLAUSE_END.split(after, maxsplit=1)[0]

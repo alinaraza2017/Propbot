@@ -268,3 +268,18 @@ def test_hundred_requirements_and_three_models_within_thirty_seconds_per_2(
     matrix = client.post(f"{path}/runs", headers=headers).json()
     assert time.perf_counter() - started < 30
     assert len(matrix["requirements"]) == 100 and all(len(row["cells"]) == 3 for row in matrix["requirements"])
+
+
+def test_uploaded_and_exported_documents_are_saved_to_their_vault_folder_fr_9_2(
+    client, accounts, api, projects, session, container
+):
+    """FR-9.2: an uploaded datasheet lands in /Drafts and an exported matrix in /Approved, with no extra step."""
+    path, headers, _ = _project(accounts, api, projects, session, container)
+    _confirmed_run(client, path, headers)
+    exported = client.post(f"{path}/export", headers=headers).json()
+    vault = path.removesuffix("/compliance") + "/vault"
+    names = {
+        folder: [entry["name"] for entry in client.get(f"{vault}/{folder}", headers=headers).json()]
+        for folder in ("Drafts", "Approved")
+    }
+    assert names == {"Drafts": ["b2.pdf"], "Approved": [exported["file_name"]]}

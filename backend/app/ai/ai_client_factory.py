@@ -9,6 +9,7 @@ from app.ai.json_mode_llm_client import JsonModeLLMClient
 from app.ai.llm_client import LLMClient
 from app.ai.local_embedding_client import LocalEmbeddingClient
 from app.ai.text_embedder import TextEmbedder
+from app.ai.token_pacer import TokenPacer
 from app.core.settings import OPENAI_BASE_URL, Settings
 
 # Lets the application start without a key; every call then fails with the visible REL-5 error.
@@ -26,8 +27,11 @@ class AiClientFactory:
         """Structured output on OpenAI; JSON mode on any other OpenAI-compatible provider."""
         settings = self._settings
         key = settings.llm_api_key.get_secret_value() or settings.openai_api_key.get_secret_value()
-        client_class = LLMClient if settings.llm_base_url.rstrip("/") == OPENAI_BASE_URL else JsonModeLLMClient
-        return client_class(self._openai(key, settings.llm_base_url), settings.llm_model)
+        client = self._openai(key, settings.llm_base_url)
+        if settings.llm_base_url.rstrip("/") == OPENAI_BASE_URL:
+            return LLMClient(client, settings.llm_model)
+        pacer = TokenPacer(settings.llm_tokens_per_minute)
+        return JsonModeLLMClient(client, settings.llm_model, pacer, settings.llm_reasoning_effort)
 
     def embedding_client(self) -> TextEmbedder:
         """text-embedding-3-small on OpenAI, or the local sentence-transformers model."""

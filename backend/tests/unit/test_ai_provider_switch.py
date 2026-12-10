@@ -10,6 +10,7 @@ from app.ai.embedding_client import EmbeddingClient
 from app.ai.json_mode_llm_client import JsonModeLLMClient
 from app.ai.llm_client import LLMClient
 from app.ai.local_embedding_client import LocalEmbeddingClient
+from app.ai.token_pacer import TokenPacer
 from app.core.errors import AiServiceUnavailableError
 from app.core.settings import Settings
 
@@ -31,7 +32,9 @@ class _FakeCompletions:
 
 def _json_client(content: str) -> tuple[JsonModeLLMClient, _FakeCompletions]:
     completions = _FakeCompletions(content)
-    return JsonModeLLMClient(SimpleNamespace(chat=SimpleNamespace(completions=completions)), "model"), completions
+    transport = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    client = JsonModeLLMClient(transport, "model", TokenPacer(0), "low")
+    return client, completions
 
 
 def test_default_settings_keep_openai_structured_output_and_embeddings_si_1():
@@ -65,6 +68,7 @@ def test_json_mode_validates_the_answer_with_the_schema_fr_2_1():
     result = client.extract_json("text", _Answer, "Find documents.")
     assert (result.value.name, result.tokens) == ("Company profile", 7)
     assert completions.requests[0]["response_format"] == {"type": "json_object"}
+    assert completions.requests[0]["extra_body"] == {"reasoning_effort": "low"}
     assert '"name"' in completions.requests[0]["messages"][0]["content"]
 
 

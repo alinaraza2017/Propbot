@@ -169,3 +169,22 @@ def test_rule_rows_store_reason_and_evidence_fr_3_10() -> None:
     row.rate_by_rule(constraint, _spec(poe_budget=(715, "W")), UNITS, TOLERANCE)
     assert row.rating == "PC"
     assert "715 W" in row.reason and row.evidence == "Specification: poe budget = 715 W"
+
+
+@pytest.mark.parametrize(
+    ("text", "operator", "value", "parameter"),
+    [
+        (
+            "Cooling Units having 300mm max width, with minimum cooling capacity of 25kW.",
+            ">=",
+            25.0,
+            "cooling capacity",
+        ),
+        ("The maximum power draw of the unit shall be 500 W.", "<=", 500.0, "power draw unit"),
+        ("The unit shall have a minimum throughput of 10 Gbps.", ">=", 10.0, "throughput"),
+    ],
+)
+def test_operator_word_apart_from_the_value_is_used_d7_fr_3_3(text: str, operator: str, value: float, parameter: str):
+    """FR-3.3: "minimum <name> of <value>" is a lower limit even where the unit defaults to an upper one."""
+    constraint = ConstraintParser(UNITS, RULES.constraint_rules()).parse(text)
+    assert (constraint.operator, constraint.value, constraint.parameter) == (operator, value, parameter)

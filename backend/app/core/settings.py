@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     # OpenAI key; the defaults are the approved configuration (CON-3).
     llm_api_key: SecretStr = SecretStr("")
     llm_base_url: str = OPENAI_BASE_URL
+    # Only for providers other than OpenAI (I79): pacing under a tokens-per-minute limit (0 = off) and the
+    # reasoning effort sent to reasoning models ("" = provider default).
+    llm_tokens_per_minute: int = 0
+    llm_reasoning_effort: str = ""
     embedding_provider: Literal["openai", "local"] = "openai"
     embedding_model: str = "text-embedding-3-small"
     local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
