@@ -31,6 +31,10 @@ class UserRepository(OrgScopedRepository[User]):
         )
         return list(self._session.execute(statement).tuples())
 
+    def list_active(self) -> list[User]:
+        """Active users of the organisation, by name (task assignee list, FR-17.2)."""
+        return list(self._session.scalars(self._select().where(User.is_active.is_(True)).order_by(User.name)))
+
     def active_org_admins(self) -> list[User]:
         """Active Org Admins of the organisation, who receive budget warnings (OPS-3)."""
         statement = self._select().where(User.role == Role.ORG_ADMIN, User.is_active.is_(True))

@@ -1,5 +1,7 @@
 """FastAPI application factory."""
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,23 +18,33 @@ from app.api.routers import (
     checklist_router,
     compliance_router,
     health_router,
+    notification_router,
     organisation_router,
     project_router,
     requirement_router,
     rfp_router,
+    task_router,
     user_router,
     vault_router,
 )
 from app.core.errors import PropBotError
 from app.core.logging_setup import LoggingSetup
 from app.core.settings import Settings, get_settings
+from app.infrastructure.daily_job_runner import DailyJobRunner
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Background parses do not survive a restart; mark them failed so they can be retried (REL-6).
-    get_rfp_parsing_service(app.state.container).recover_interrupted()
+    container = app.state.container
+    get_rfp_parsing_service(container).recover_interrupted()
+    # The daily overdue and deadline check runs inside the API process (FR-17.4, decision I87).
+    runner = DailyJobRunner(container.task_deadline_check.run, container.settings.task_check_interval_hours * 3600)
+    check = asyncio.create_task(runner.run_forever())
     yield
+    check.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await check
 
 
 def create_app(settings: Settings | None = None, container: AppContainer | None = None) -> FastAPI:
@@ -67,6 +79,8 @@ def create_app(settings: Settings | None = None, container: AppContainer | None 
         checklist_router,
         compliance_router,
         vault_router,
+        task_router,
+        notification_router,
     ):
         app.include_router(router.router)
     return app

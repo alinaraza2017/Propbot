@@ -8,6 +8,7 @@ import { homePath } from "@/layouts/navigation";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ChecklistPage } from "@/pages/checklist/ChecklistPage";
 import { CompliancePage } from "@/pages/compliance/CompliancePage";
+import { NotificationsPage } from "@/pages/notifications/NotificationsPage";
 import { SpecificationPage } from "@/pages/compliance/SpecificationPage";
 import { AuditLogPage } from "@/pages/admin/AuditLogPage";
 import { CreateWorkspacePage } from "@/pages/admin/CreateWorkspacePage";
@@ -25,6 +26,8 @@ import { ClosingDatePage } from "@/pages/rfp/ClosingDatePage";
 import { NewProjectPage } from "@/pages/rfp/NewProjectPage";
 import { RequirementRegistryPage } from "@/pages/rfp/RequirementRegistryPage";
 import { RfpAnalysisPage } from "@/pages/rfp/RfpAnalysisPage";
+import { EngineerTasksPage } from "@/pages/tasks/EngineerTasksPage";
+import { ProjectTasksPage } from "@/pages/tasks/ProjectTasksPage";
 
 /** Sends the signed-in user to the first screen their role may open. */
 function Home() {
@@ -52,6 +55,8 @@ export function App() {
         <Route path="/projects" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectsHome />)} />
         <Route path="/projects/new" element={guarded(PERMISSIONS.CREATE_PROJECT, <NewProjectPage />)} />
         <Route path="/vault" element={guarded(PERMISSIONS.SEARCH_VAULT, <VaultSearchPage />)} />
+        <Route path="/tasks" element={guarded(PERMISSIONS.MANAGE_TASKS, <EngineerTasksPage />)} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/projects/:projectId" element={guarded(PERMISSIONS.VIEW_PROJECTS, <ProjectLayout />)}>
           <Route index element={<Navigate to="rfp" replace />} />
           <Route path="rfp" element={<RfpAnalysisPage />} />
@@ -60,6 +65,7 @@ export function App() {
           <Route path="compliance" element={<CompliancePage />} />
           <Route path="compliance/specifications" element={<SpecificationPage />} />
           <Route path="checklist" element={<ChecklistPage />} />
+          <Route path="tasks" element={<ProjectTasksPage />} />
           <Route path="vault" element={<ProjectVaultPage />} />
           <Route
             path="timeline"

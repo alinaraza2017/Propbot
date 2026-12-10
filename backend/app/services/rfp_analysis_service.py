@@ -5,11 +5,11 @@ from collections.abc import Callable
 from datetime import datetime
 from types import MappingProxyType
 from typing import Final
-from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import ValidationFailedError
+from app.core.local_time import LocalTime
 from app.domain.audit_action import AuditAction
 from app.domain.constraint_parser import ConstraintParser
 from app.domain.extracted_entity import ExtractedEntity
@@ -25,6 +25,7 @@ from app.infrastructure.repositories.requirement_repository import RequirementRe
 from app.infrastructure.repositories.rfp_document_repository import RfpDocumentRepository
 from app.infrastructure.repositories.rfp_section_repository import RfpSectionRepository
 from app.services.audit_service import AuditService
+from app.services.bid_task_generator import BidTaskGenerator
 
 _DECISIONS: Final[MappingProxyType[RequirementStatus, Callable[[Requirement], None]]] = MappingProxyType(
     {RequirementStatus.ACCEPTED: Requirement.accept, RequirementStatus.REJECTED: Requirement.reject}
@@ -34,14 +35,22 @@ _DECISIONS: Final[MappingProxyType[RequirementStatus, Callable[[Requirement], No
 class RfpAnalysisService:
     """Shows parsing results and applies the engineer's corrections, each one audited.
 
-    Implements FR-1.6, FR-1.7, FR-1.8, FR-1.9, FR-1.10, FR-15.1.
+    Implements FR-1.6, FR-1.7, FR-1.8, FR-1.9, FR-1.10, FR-15.1, FR-17.1.
     """
 
-    def __init__(self, session: Session, actor: User, constraint_parser: ConstraintParser, local_timezone: str) -> None:
-        """Bind the service to the request's session, the signed-in user, the constraint parser and the
-        time zone in which engineers enter dates."""
+    def __init__(
+        self,
+        session: Session,
+        actor: User,
+        constraint_parser: ConstraintParser,
+        local_time: LocalTime,
+        task_generator: BidTaskGenerator,
+    ) -> None:
+        """Bind the service to the request's session, the signed-in user, the constraint parser, the
+        time zone in which engineers enter dates and the bid task generator."""
         self._session = session
-        self._local_timezone = ZoneInfo(local_timezone)
+        self._local_time = local_time
+        self._task_generator = task_generator
         self._actor = actor
         self._constraint_parser = constraint_parser
         self._projects = ProjectRepository(session, actor.org_id)
@@ -79,15 +88,16 @@ class RfpAnalysisService:
         return section
 
     def set_closing_date(self, project_id: uuid.UUID, closing_date: datetime) -> Project:
-        """Store the closing date confirmed or entered by the engineer (W-08). Implements FR-1.9."""
-        if closing_date.tzinfo is None:
-            # Dates typed on W-08 are local tender times (e.g. PKT), not UTC.
-            closing_date = closing_date.replace(tzinfo=self._local_timezone)
+        """Store the closing date confirmed or entered by the engineer (W-08) and generate the bid tasks
+        that were waiting for it. Implements FR-1.9, FR-17.1."""
+        # Dates typed on W-08 are local tender times (e.g. PKT), not UTC.
+        closing_date = self._local_time.aware(closing_date)
         project = self._project(project_id)
         project.set_closing_date(closing_date)
         self._audit.record(
             self._actor, AuditAction.CLOSING_DATE_SET, {"closing_date": closing_date.isoformat()}, project
         )
+        self._task_generator.generate(project)
         self._session.commit()
         return project
 

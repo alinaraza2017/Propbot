@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     checklist_chunk_chars: int = 12000
     checklist_parallel_calls: int = 4
 
+    # Bid tasks (FR-17.1, FR-17.4). The deadline-alert window needs team confirmation (I85).
+    task_checklist_item_offset_days: int = Field(default=14, ge=0)
+    task_deadline_alert_days: int = Field(default=2, ge=0)
+    task_check_interval_hours: float = Field(default=24.0, gt=0)
+
     # Compliance (FR-3.3, FR-3.9, FR-3.10, D8, D9).
     pc_tolerance: float = Field(default=0.10, ge=0.0, le=1.0)
     max_models_per_matrix: int = 3

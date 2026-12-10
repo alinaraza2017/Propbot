@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class AuditAction(StrEnum):
-    """Significant in-scope actions recorded in audit_logs. Implements FR-15.1."""
+    """Significant in-scope actions recorded in audit_logs. Implements FR-15.1, FR-17.5."""
 
     USER_LOGIN = "USER_LOGIN"
     ACCOUNT_LOCKED = "ACCOUNT_LOCKED"
@@ -30,3 +30,7 @@ class AuditAction(StrEnum):
     COMPLIANCE_OVERRIDE = "COMPLIANCE_OVERRIDE"
     DOCUMENT_EXPORT = "DOCUMENT_EXPORT"
     AI_BUDGET_WARNING = "AI_BUDGET_WARNING"
+    TASK_CREATION = "TASK_CREATION"
+    TASK_ASSIGNMENT = "TASK_ASSIGNMENT"
+    TASK_DUE_DATE_CHANGE = "TASK_DUE_DATE_CHANGE"
+    TASK_STATUS_CHANGE = "TASK_STATUS_CHANGE"

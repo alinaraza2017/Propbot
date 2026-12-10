@@ -11,8 +11,10 @@ from app.core.errors import AuthenticationError
 from app.domain.permission import Permission
 from app.domain.user import User
 from app.services.ai_usage_service import AiUsageService
+from app.services.alert_service import AlertService
 from app.services.audit_service import AuditService
 from app.services.auth_service import AuthService
+from app.services.bid_task_generator import BidTaskGenerator
 from app.services.checklist_service import ChecklistService
 from app.services.compliance_export_service import ComplianceExportService
 from app.services.compliance_service import ComplianceService
@@ -25,6 +27,7 @@ from app.services.rfp_analysis_service import RfpAnalysisService
 from app.services.rfp_parsing_service import RfpParsingService
 from app.services.rfp_upload_service import RfpUploadService
 from app.services.specification_service import SpecificationService
+from app.services.task_service import TaskService
 from app.services.user_service import UserService
 from app.services.vault_service import VaultService
 
@@ -160,13 +163,23 @@ def get_rfp_parsing_service(container: AppContainer = Depends(get_container)) ->
     )
 
 
+def get_bid_task_generator(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> BidTaskGenerator:
+    """Build the generator of checklist-item tasks (FR-17.1)."""
+    return BidTaskGenerator(session, actor, container.task_due_date_policy, container.clock)
+
+
 def get_rfp_analysis_service(
     session: Session = Depends(get_session),
     actor: User = Depends(get_current_user),
     container: AppContainer = Depends(get_container),
+    task_generator: BidTaskGenerator = Depends(get_bid_task_generator),
 ) -> RfpAnalysisService:
-    """Build the RFP analysis service; each endpoint checks its own permission (FR-1.6-FR-1.10)."""
-    return RfpAnalysisService(session, actor, container.constraint_parser, container.settings.local_timezone)
+    """Build the RFP analysis service; each endpoint checks its own permission (FR-1.6-FR-1.10, FR-17.1)."""
+    return RfpAnalysisService(session, actor, container.constraint_parser, container.local_time, task_generator)
 
 
 def get_ai_usage_service(
@@ -191,8 +204,9 @@ def get_checklist_service(
     actor: User = Depends(get_current_user),
     container: AppContainer = Depends(get_container),
     usage: AiUsageService = Depends(get_ai_usage_service),
+    task_generator: BidTaskGenerator = Depends(get_bid_task_generator),
 ) -> ChecklistService:
-    """Build the checklist service; each endpoint checks its own permission (FR-2.1-FR-2.7)."""
+    """Build the checklist service; each endpoint checks its own permission (FR-2.1-FR-2.7, FR-17.1)."""
     return ChecklistService(
         session,
         actor,
@@ -201,7 +215,22 @@ def get_checklist_service(
         container.file_vault,
         container.clock,
         usage,
+        task_generator,
     )
+
+
+def get_task_service(
+    session: Session = Depends(get_session),
+    actor: User = Depends(get_current_user),
+    container: AppContainer = Depends(get_container),
+) -> TaskService:
+    """Build the task service; each endpoint checks its own permission (FR-17.2, FR-17.3, FR-17.5)."""
+    return TaskService(session, actor, container.clock, container.local_time)
+
+
+def get_alert_service(session: Session = Depends(get_session), actor: User = Depends(get_current_user)) -> AlertService:
+    """Build the alert center service of the signed-in user (FR-17.4)."""
+    return AlertService(session, actor)
 
 
 def get_specification_service(

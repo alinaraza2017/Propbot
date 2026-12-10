@@ -21,10 +21,12 @@ from app.ai.section_classifier import SectionClassifier
 from app.ai.section_splitter import SectionSplitter
 from app.ai.spacy_pipeline_factory import SpacyPipelineFactory
 from app.core.clock import Clock
+from app.core.local_time import LocalTime
 from app.core.settings import Settings
 from app.domain.constraint_parser import ConstraintParser
 from app.domain.evidence_thresholds import EvidenceThresholds
 from app.domain.rating_policy import RatingPolicy
+from app.domain.task_due_date_policy import TaskDueDatePolicy
 from app.domain.token_budget import TokenBudget
 from app.infrastructure.database import Database
 from app.infrastructure.document_exporter import DocumentExporter
@@ -40,6 +42,7 @@ from app.security.password_hasher import PasswordHasher
 from app.security.rate_limiter import RateLimiter
 from app.security.token_type import TokenType
 from app.security.upload_validator import UploadValidator
+from app.services.task_deadline_check import TaskDeadlineCheck
 
 _MIN_JWT_SECRET_LENGTH = 32
 
@@ -110,6 +113,11 @@ class AppContainer:
             ),
         )
         self.document_exporter = DocumentExporter()
+        self.local_time = LocalTime(settings.local_timezone)
+        self.task_due_date_policy = TaskDueDatePolicy(settings.task_checklist_item_offset_days)
+        self.task_deadline_check = TaskDeadlineCheck(
+            self.database, self.clock, timedelta(days=settings.task_deadline_alert_days)
+        )
 
     def build_checklist_extractor(self) -> ChecklistExtractor:
         """The checklist extractor over the current LLM client and spaCy wrapper (FR-2.1, D11)."""

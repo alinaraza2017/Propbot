@@ -21,11 +21,13 @@ PHASE_ONE_TABLES = {
     "compliance_rows",
     "audit_logs",
     "ai_usage",
+    "tasks",
+    "notifications",
 }
 
 
 def test_only_phase_one_tables_exist(session) -> None:
-    """M1: exactly the sixteen Phase-1 tables of Table 3.7 are created."""
+    """M1, Module 17: exactly the eighteen Phase-1 tables of Table 3.7 are created (tasks, notifications: I83)."""
     names = set(
         session.execute(
             text("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")

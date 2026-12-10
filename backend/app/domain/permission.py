@@ -18,3 +18,4 @@ class Permission(StrEnum):
     EDIT_RFP_ANALYSIS = "edit_rfp_analysis"
     MANAGE_CHECKLIST = "manage_checklist"
     MANAGE_COMPLIANCE = "manage_compliance"
+    MANAGE_TASKS = "manage_tasks"

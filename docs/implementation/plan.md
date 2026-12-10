@@ -1,6 +1,6 @@
 # PropBot Phase 1 – Implementation plan
 
-Scope: 45 of 118 FRs plus the shared foundation (PROMPT.md section 2). Each milestone ends with the
+Scope: 50 of 118 FRs (45 plus Module 17, added on 10 December 2026, I83) plus the shared foundation (PROMPT.md section 2). Each milestone ends with the
 self-review checklist of PROMPT.md section 5, a commit and an entry in `progress.md`.
 
 | Milestone | Content | FRs / NFRs | Tests (file names cite the IDs) |
@@ -15,3 +15,4 @@ self-review checklist of PROMPT.md section 5, a commit and an entry in `progress
 | M7 Hardening | Token budget (OPS-3), REL-5 retry flow, PER-4 load test, RBAC/org-scope review of every endpoint, clean `docker compose up` | OPS-3, REL-5, PER-4, SEC-1, SEC-3, OPS-4 | `unit/test_token_budget.py`, `integration/test_rbac_matrix.py`, `backend/loadtest/` |
 | M8 Evaluation harness | Section export, QUA-1, QUA-2, QUA-3 runners writing timestamped result folders | QUA-1, QUA-2, QUA-3 | `unit/test_evaluation_metrics.py` |
 | M9 Chapter-4 notes | `chapter4_notes.md`, `class_mapping.md`, final summary | – | – |
+| M10 Bid tasks (Module 17) | Task and Notification, migration 0002, task generation from the checklist at the confirmed closing date, manual tasks, per-project and per-engineer views, daily overdue check, in-app alerts (web only), W-44-W-46 | FR-17.1-17.5 | `unit/test_task_rules.py`, `integration/test_task_api.py` |

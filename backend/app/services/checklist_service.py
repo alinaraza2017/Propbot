@@ -24,6 +24,7 @@ from app.security.upload_validator import UploadValidator
 from app.services.ai_usage_service import AiUsageService
 from app.services.audit_service import AuditService
 from app.services.audited_upload_validator import AuditedUploadValidator
+from app.services.bid_task_generator import BidTaskGenerator
 
 CHECKLIST_FEATURE = "checklist_extraction"
 CHECKLIST_FILE_KINDS = frozenset(FileKind)
@@ -35,7 +36,8 @@ class ChecklistService:
     Follows Figure 3.28: Project.generateChecklist() -> LLMClient.extractJson()
     -> EntityExtractor modal verb -> ChecklistItem; markCollected() stores the
     scanned file through FileVault. The evaluation step (FR-4.4) is outside
-    Phase 1. Implements FR-2.1-FR-2.5, FR-2.7, OPS-3, FR-15.1.
+    Phase 1. New items get their bid tasks once the closing date is known (FR-17.1).
+    Implements FR-2.1-FR-2.5, FR-2.7, OPS-3, FR-15.1, FR-17.1.
     """
 
     def __init__(
@@ -47,6 +49,7 @@ class ChecklistService:
         vault: FileVault,
         clock: Clock,
         usage: AiUsageService,
+        task_generator: BidTaskGenerator,
     ) -> None:
         """Bind the service to the request's session, the signed-in user and its collaborators."""
         self._session = session
@@ -56,6 +59,7 @@ class ChecklistService:
         self._vault = vault
         self._clock = clock
         self._usage = usage
+        self._task_generator = task_generator
         self._items = ChecklistItemRepository(session, actor.org_id)
         self._projects = ProjectRepository(session, actor.org_id)
         self._audit = AuditService(session)
@@ -90,6 +94,7 @@ class ChecklistService:
             {"item_count": len(found), "mandatory_count": sum(item.is_mandatory for item in found)},
             project,
         )
+        self._task_generator.generate(project)
         self._session.commit()
         return self._items.for_project(project_id)
 
@@ -106,6 +111,7 @@ class ChecklistService:
             {"document_name": item.document_name, "mandatory": is_mandatory, "team": team.value},
             project,
         )
+        self._task_generator.generate(project)
         self._session.commit()
         return item
 

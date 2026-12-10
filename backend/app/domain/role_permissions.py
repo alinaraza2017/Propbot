@@ -17,6 +17,7 @@ ROLE_PERMISSIONS: Final = MappingProxyType(
             Permission.VIEW_AUDIT_LOG,
             Permission.VIEW_PROJECT_TIMELINE,
             Permission.SET_PROJECT_STATUS,
+            Permission.MANAGE_TASKS,
         },
         Role.PRESALES_ENGINEER: _READ
         | {
@@ -27,6 +28,7 @@ ROLE_PERMISSIONS: Final = MappingProxyType(
             Permission.EDIT_RFP_ANALYSIS,
             Permission.MANAGE_CHECKLIST,
             Permission.MANAGE_COMPLIANCE,
+            Permission.MANAGE_TASKS,
         },
         Role.REVIEWER: _READ,
         Role.READ_ONLY: _READ,
