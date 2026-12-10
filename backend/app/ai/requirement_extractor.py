@@ -1,15 +1,11 @@
 """Requirement extraction from technical and presales sections (FR-1.10, D6)."""
 
-import re
 from collections.abc import Sequence
-from typing import Final
 
 from app.ai.entity_extractor import EntityExtractor
 from app.ai.found_requirement import FoundRequirement
 from app.ai.split_section import SplitSection
 from app.domain.section_category import SectionCategory
-
-_SPACES: Final = re.compile(r"\s+")
 
 
 class RequirementExtractor:
@@ -40,14 +36,7 @@ class RequirementExtractor:
         for section, category in zip(sections, categories, strict=True):
             if category not in self._categories:
                 continue
-            for sentence in self._entity_extractor.sentences(section.text):
-                text = _SPACES.sub(" ", sentence)
-                if self._is_requirement(text):
+            for text, modal in self._entity_extractor.sentences_with_modal(section.text, self._modal_phrases):
+                if modal is not None and len(text.split()) >= self._min_words:
                     found.setdefault(text.lower(), FoundRequirement(section.position, text))
         return list(found.values())
-
-    def _is_requirement(self, sentence: str) -> bool:
-        return (
-            len(sentence.split()) >= self._min_words
-            and self._entity_extractor.modal_verb_of(sentence, self._modal_phrases) is not None
-        )

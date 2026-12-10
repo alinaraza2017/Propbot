@@ -241,7 +241,7 @@ Results that depend on the LLM or embeddings (FR-2.1, FR-3.9) must be repeated o
 | FR-1.4 | Entity extraction | Yes | W-06 | Yes | Yes | Yes |
 | FR-1.5 | Delivery scope | Yes | W-06 | Yes | Yes | Yes |
 | FR-1.6 | Client format detection | Partial | W-06 | Yes | Yes | Partial: DUHS detected; PTCL, OGDCL, Zong, Telenor have no patterns |
-| FR-1.7 | Parsing turnaround | Yes | W-06 | – | Yes | **No**: runs, but misses 60 s / 180 s |
+| FR-1.7 | Parsing turnaround | Yes | W-06 | Yes | Yes | **No**: RFP-10 now extracted in 137 s (≤ 180 s), but classified in 118 s (> 60 s); see "Parsing speed work" |
 | FR-1.8 | Re-label section | Yes | W-07 | – | Yes | Yes |
 | FR-1.9 | Closing date | Yes | W-08 | Yes | Yes | Yes (detected and confirmed; typed entry not exercised) |
 | FR-1.10 | Requirement registry | Yes | W-09 | Yes | Yes | Yes |
@@ -292,6 +292,31 @@ Results that depend on the LLM or embeddings (FR-2.1, FR-3.9) must be repeated o
 |---|---|---|---|
 | RFP-10 | 43 | 145.5 s | 224.7 s |
 | RFP-03 (largest; the targets apply up to 100 pages) | 169 | 351 s | 683 s (a short test ran at the same time) |
+
+### Parsing speed work (11 December 2026, branch `parsing-speed`)
+
+Measured per pipeline step inside the backend container on the same development machine, models already loaded,
+old code (`main` before the change) and new code run one after the other on the same file. The outputs are identical
+(requirements text and order, delivery scope, entity count, closing-date candidates).
+
+| Development RFP | Sections | Stage 1 (classify) | Stage 2 old | Stage 2 new | spaCy parses old / new |
+|---|---|---|---|---|---|
+| RFP-10 (43 pages) | 17 | 130-144 s | 57.6 s | 20.9 s | 183 / 21 |
+| RFP-03 (169 pages) | 58 | 381-386 s | 311.8 s | 74.1 s | 767 / 98 |
+
+- End to end through the API after a restart (upload of RFP-10 by the engineer, RFP_PARSING audit record):
+  classified 118.1 s (before 145.5 s), fully extracted **137.1 s** (before 224.7 s; target 180 s). 17 sections,
+  103 requirements, DUHS format, scope supply and deploy, as before.
+- Stage 2 shares one spaCy parse per section between its branches (I90).
+- The models are loaded when the API starts (I89). The load took 16-62 s, and before this change the first upload
+  after every restart paid it. The log line `models preloaded` records the time.
+- Stage 1 is unchanged and still misses 60 s here: the zero-shot classifier needs about 7-8 s per section on
+  4 physical cores. Quantization, shorter inputs and more threads were measured and rejected or left to the team (I91).
+- **FR-1.7 stays open.** Stage 2 now fits well inside the 120 s between the two limits; stage 1 has to be measured on
+  the reference server (8 or more cores), or the team chooses a shorter classifier input after QUA-1 (I91).
+- Not changed, seen while comparing: on RFP-03 the closing-date extractor also proposes 10 Dec 2004 and
+  10 Dec 1100 (a fuzzy-parsed fragment). The engineer confirms the date on W-08, so this is shown but never used
+  unchecked.
 
 ### Walk-through on RFP-10
 

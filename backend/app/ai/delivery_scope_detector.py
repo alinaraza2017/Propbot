@@ -1,7 +1,7 @@
 """Delivery scope detection by keyword matching and dependency parsing (FR-1.5)."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from app.ai.entity_extractor import EntityExtractor
 from app.ai.scope_cues import ScopeCues
@@ -20,12 +20,14 @@ class DeliveryScopeDetector:
         self._cues = dict(cues)
         self._entity_extractor = entity_extractor
 
-    def detect(self, technical_text: str) -> list[str]:
-        """Scopes found in `technical_text`, in configuration order. Implements FR-1.5."""
-        if not technical_text.strip():
+    def detect(self, technical_texts: Sequence[str]) -> list[str]:
+        """Scopes found in the technical section texts, in configuration order. Implements FR-1.5."""
+        texts = [text for text in technical_texts if text.strip()]
+        if not texts:
             return []
-        lowered = technical_text.lower()
-        verbs = self._entity_extractor.governed_verb_lemmas(technical_text)
+        lowered = "\n".join(texts).lower()
+        # Parsed per section, so the parses made for entity extraction are reused (PER-1).
+        verbs = set().union(*(self._entity_extractor.governed_verb_lemmas(text) for text in texts))
         return [scope for scope, cues in self._cues.items() if cues.verbs & verbs or self._has_phrase(lowered, cues)]
 
     @staticmethod

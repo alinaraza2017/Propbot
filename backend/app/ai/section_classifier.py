@@ -40,7 +40,7 @@ class SectionClassifier:
         """One classification per section, in the same order. Implements FR-1.3."""
         if not sections:
             return []
-        pipeline = self._load()
+        pipeline = self.load()
         inputs = [self._truncate(pipeline.tokenizer, f"{section.heading}\n{section.text}") for section in sections]
         results = pipeline(
             inputs,
@@ -57,7 +57,8 @@ class SectionClassifier:
         token_ids = tokenizer.encode(text[: self._input_chars], add_special_tokens=False)[: self._max_tokens]
         return tokenizer.decode(token_ids)
 
-    def _load(self) -> Any:
+    def load(self) -> Any:
+        """The zero-shot pipeline, loaded from the model cache on the first call. Implements PER-1."""
         if self._pipeline is None:
             # Imported here so the API starts without loading torch until parsing is first needed.
             from transformers import pipeline
