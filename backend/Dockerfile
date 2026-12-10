@@ -3,7 +3,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/models/hf \
-    PROPBOT_MODEL_CACHE_DIR=/models
+    PROPBOT_MODEL_CACHE_DIR=/models/hf
 
 RUN useradd --system --uid 1000 --create-home --home-dir /home/propbot propbot
 

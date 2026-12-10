@@ -6,7 +6,7 @@ from app.infrastructure.vector_store import VectorStore
 
 
 class HealthService:
-    """Reports API, PostgreSQL, ChromaDB and OpenAI connectivity. Implements OPS-2, REL-1."""
+    """Reports API, PostgreSQL, ChromaDB and the configured LLM provider. Implements OPS-2, REL-1."""
 
     def __init__(self, database: Database, vector_store: VectorStore, llm_client: LLMClient) -> None:
         """Keep the dependencies to probe."""
@@ -17,16 +17,16 @@ class HealthService:
     def check(self) -> dict[str, str]:
         """Return 'up' or 'down' per component; 'status' is 'down' only when the API cannot serve (database down).
 
-        ChromaDB and OpenAI outages degrade the service but must not restart the
+        ChromaDB and LLM outages degrade the service but must not restart the
         container, because non-AI functions stay available (REL-5).
         """
         components = {
             "api": "up",
             "postgresql": _state(self._database.is_reachable()),
             "chromadb": _state(self._vector_store.is_reachable()),
-            "openai": _state(self._llm_client.is_reachable()),
+            "llm": _state(self._llm_client.is_reachable()),
         }
-        degraded = "down" in (components["chromadb"], components["openai"])
+        degraded = "down" in (components["chromadb"], components["llm"])
         overall = "down" if components["postgresql"] == "down" else "degraded" if degraded else "up"
         return {"status": overall, **components}
 

@@ -2,11 +2,13 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Final, Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+OPENAI_BASE_URL: Final = "https://api.openai.com/v1"
 
 
 class Settings(BaseSettings):
@@ -52,7 +54,13 @@ class Settings(BaseSettings):
     openai_timeout_seconds: float = 60.0
     openai_max_retries: int = 1
     llm_model: str = "gpt-4o-mini"
+    # Temporary development switch (decision I76): any OpenAI-compatible provider. An empty key means the
+    # OpenAI key; the defaults are the approved configuration (CON-3).
+    llm_api_key: SecretStr = SecretStr("")
+    llm_base_url: str = OPENAI_BASE_URL
+    embedding_provider: Literal["openai", "local"] = "openai"
     embedding_model: str = "text-embedding-3-small"
+    local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     ai_monthly_token_budget: int = 2_000_000
     ai_budget_warning_ratio: float = 0.8
 

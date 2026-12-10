@@ -62,6 +62,8 @@ class PropBotCli:
 
     def _download_models(self, _: argparse.Namespace) -> int:
         models = [self._settings.classifier_model, self._settings.reranker_model]
+        if self._settings.embedding_provider == "local":
+            models.append(self._settings.local_embedding_model)
         ModelDownloader(models, self._settings.model_cache_dir).download()
         return 0
 

@@ -15,5 +15,5 @@ def test_download_skips_tensorflow_flax_and_onnx_weights_si_5(monkeypatch, tmp_p
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hub)
     ModelDownloader(["org/model-a", "org/model-b"], tmp_path).download()
     assert [call["repo_id"] for call in calls] == ["org/model-a", "org/model-b"]
-    assert all(call["cache_dir"] == tmp_path / "hf" for call in calls)
+    assert all(call["cache_dir"] == tmp_path for call in calls)
     assert all({"*.h5", "*.msgpack", "*.onnx"} <= set(call["ignore_patterns"]) for call in calls)

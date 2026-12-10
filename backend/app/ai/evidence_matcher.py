@@ -5,23 +5,23 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from app.ai.embedding_client import EmbeddingClient
 from app.ai.evidence_match_result import EvidenceMatchResult
 from app.ai.evidence_passage import EvidencePassage
 from app.ai.ranked_passage import RankedPassage
 from app.ai.reranker import Reranker
+from app.ai.text_embedder import TextEmbedder
 
 
 class EvidenceMatcher:
     """Finds the best datasheet passage for each descriptive requirement and model.
 
-    All requirement texts and passages are embedded with text-embedding-3-small
+    All requirement texts and passages are embedded (text-embedding-3-small by default)
     in one batched call, the top-k passages per model are taken by cosine
     similarity in memory, and the cross-encoder reranks them in one batch (PER-2).
     Implements FR-3.9.
     """
 
-    def __init__(self, embedding_client: EmbeddingClient, reranker: Reranker, top_k: int) -> None:
+    def __init__(self, embedding_client: TextEmbedder, reranker: Reranker, top_k: int) -> None:
         """Keep the embedding client, the reranker and the number of candidates to rerank."""
         self._embedding_client = embedding_client
         self._reranker = reranker

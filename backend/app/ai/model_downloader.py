@@ -8,7 +8,7 @@ _LOGGER = logging.getLogger(__name__)
 
 # The models are loaded with PyTorch; the TensorFlow, Flax, Rust and ONNX copies of the same weights
 # would add several GB to the first start (decision I75).
-_UNUSED_WEIGHT_PATTERNS: Final = ["*.h5", "*.msgpack", "*.ot", "*.onnx", "*.tflite"]
+_UNUSED_WEIGHT_PATTERNS: Final = ["*.h5", "*.msgpack", "*.ot", "*.onnx", "*.tflite", "openvino/*"]
 
 
 class ModelDownloader:
@@ -29,4 +29,4 @@ class ModelDownloader:
 
         for name in self._model_names:
             _LOGGER.info("ensuring local model", extra={"event": name})
-            snapshot_download(repo_id=name, cache_dir=self._cache_dir / "hf", ignore_patterns=_UNUSED_WEIGHT_PATTERNS)
+            snapshot_download(repo_id=name, cache_dir=self._cache_dir, ignore_patterns=_UNUSED_WEIGHT_PATTERNS)
