@@ -96,9 +96,9 @@ def test_network_generation_names_are_not_specification_values(entity_extractor:
 def test_delivery_scope_by_keyword_phrases(entity_extractor: EntityExtractor) -> None:
     """FR-1.5: keyword phrases detect supply and migrate (no parser in the blank pipeline)."""
     detector = DeliveryScopeDetector(RULES.scope_cues(), entity_extractor)
-    scope = detector.detect("Supply of routers and migration of existing services.")
+    scope = detector.detect(["Supply of routers.", "Migration of existing services."])
     assert scope == ["supply", "migrate"]
-    assert detector.detect("") == []
+    assert detector.detect([""]) == []
 
 
 def test_requirements_come_from_modal_sentences_of_technical_and_presales_sections(
@@ -121,6 +121,34 @@ def test_requirements_come_from_modal_sentences_of_technical_and_presales_sectio
         (0, "The router shall support 100 Gbps."),
         (2, "Bidders must submit three customer references."),
     ]
+
+
+class _CountingPipeline:
+    """Wraps a spaCy pipeline and counts the texts it parses."""
+
+    def __init__(self, nlp) -> None:
+        self._nlp = nlp
+        self.parsed: list[str] = []
+
+    def __call__(self, text: str):
+        self.parsed.append(text)
+        return self._nlp(text)
+
+    def has_pipe(self, name: str) -> bool:
+        return self._nlp.has_pipe(name)
+
+
+def test_extraction_branches_share_one_parse_per_section() -> None:
+    """FR-1.7 (PER-1): inside shared_parses a section is parsed once for entities, requirements and scope."""
+    counting = _CountingPipeline(blank_spacy_loader(CONFIG_DIR)())
+    extractor = EntityExtractor(lambda: counting, RULES.unit_table())
+    text = "The bidder shall supply 4 core routers."
+    with extractor.shared_parses():
+        extractor.extract_entities(text)
+        extractor.sentences_with_modal(text, RULES.requirement_modal_phrases())
+        extractor.governed_verb_lemmas(text)
+    extractor.extract_entities(text)
+    assert counting.parsed == [text, text]
 
 
 def test_closing_date_and_time_are_read_day_first_in_local_time(entity_extractor: EntityExtractor) -> None:

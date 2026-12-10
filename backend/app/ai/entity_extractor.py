@@ -2,7 +2,8 @@
 
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any, Final
 
 from app.ai.found_entity import FoundEntity
@@ -28,6 +29,7 @@ class EntityExtractor:
         """Keep the pipeline loader and compile the specification-value pattern."""
         self._nlp_loader = nlp_loader
         self._nlp: Any = None
+        self._docs: dict[str, Any] | None = None
         # One spaCy pipeline is shared by background parsing and checklist requests; it is not thread-safe.
         self._lock = threading.RLock()
         self._spec_value = re.compile(rf"\b\d+(?:[.,]\d+)?\s*(?:{unit_table.alias_pattern})(?![A-Za-z])", re.IGNORECASE)
@@ -44,25 +46,41 @@ class EntityExtractor:
         found.extend(FoundEntity(EntityType.SPEC_VALUE, match.group(0)) for match in self._spec_value.finditer(text))
         return list(dict.fromkeys(found))
 
-    def sentences(self, text: str) -> list[str]:
-        """Sentences of `text` as split by the pipeline."""
-        return [sentence.text.strip() for sentence in self._parse(text).sents if sentence.text.strip()]
+    def sentences_with_modal(self, text: str, modal_phrases: tuple[str, ...]) -> list[tuple[str, str | None]]:
+        """Sentences of `text` (spaces collapsed) with their first modal phrase or None. Implements FR-1.10.
+
+        The modal tags come from the one parse of the whole text, so no sentence is parsed a second time (PER-1).
+        """
+        has_tagger = self._pipeline().has_pipe("tagger")
+        found: list[tuple[str, str | None]] = []
+        for sentence in self._parse(text).sents:
+            words = " ".join(sentence.text.split())
+            if words:
+                tagged = {token.lower_ for token in sentence if token.tag_ == "MD"} if has_tagger else None
+                found.append((words, self._first_modal(words, modal_phrases, tagged)))
+        return found
 
     def modal_verb_of(self, sentence: str, modal_phrases: tuple[str, ...]) -> str | None:
-        """The first configured modal phrase of `sentence` (lower case), or None. Implements FR-2.2.
+        """The first configured modal phrase of `sentence` (lower case), or None. Implements FR-2.2."""
+        return self._first_modal(sentence, modal_phrases, self._tagged_modals(sentence))
 
-        With a tagger, single-word modals count only where spaCy tags them as modal verbs (tag MD),
-        so "may" in "in May 2026" is ignored; multi-word phrases ("is required to") are matched as text.
+    def load(self) -> None:
+        """Load the spaCy pipeline now instead of on first use. Implements PER-1."""
+        self._pipeline()
+
+    @contextmanager
+    def shared_parses(self) -> Iterator[None]:
+        """Inside the block every distinct text is parsed only once, then the parses are dropped (PER-1).
+
+        The extraction branches of one RFP read the same sections, so they share one parse per section.
         """
-        lowered = sentence.lower()
-        tagged = self._tagged_modals(sentence)
-        positions = [
-            (match.start(), phrase)
-            for phrase in modal_phrases
-            if (match := re.search(rf"\b{re.escape(phrase)}\b", lowered)) is not None
-            and (tagged is None or " " in phrase or phrase in tagged)
-        ]
-        return min(positions)[1] if positions else None
+        with self._lock:
+            self._docs = {}
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._docs = None
 
     def date_expressions(self, text: str) -> list[str]:
         """DATE and TIME entity texts found by the statistical model (empty without NER). Implements FR-1.9."""
@@ -79,6 +97,19 @@ class EntityExtractor:
             if token.pos_ == "VERB" and any(child.dep_ in _OBJECT_DEPENDENCIES for child in token.children)
         }
 
+    @staticmethod
+    def _first_modal(sentence: str, modal_phrases: tuple[str, ...], tagged: set[str] | None) -> str | None:
+        # With a tagger, single-word modals count only where spaCy tags them as modal verbs (tag MD), so
+        # "may" in "in May 2026" is ignored; multi-word phrases ("is required to") are matched as text.
+        lowered = sentence.lower()
+        positions = [
+            (match.start(), phrase)
+            for phrase in modal_phrases
+            if (match := re.search(rf"\b{re.escape(phrase)}\b", lowered)) is not None
+            and (tagged is None or " " in phrase or phrase in tagged)
+        ]
+        return min(positions)[1] if positions else None
+
     def _tagged_modals(self, sentence: str) -> set[str] | None:
         if not self._pipeline().has_pipe("tagger"):
             return None
@@ -93,7 +124,11 @@ class EntityExtractor:
 
     def _parse(self, text: str) -> Any:
         with self._lock:
-            return self._pipeline()(text)
+            if self._docs is None:
+                return self._pipeline()(text)
+            if text not in self._docs:
+                self._docs[text] = self._pipeline()(text)
+            return self._docs[text]
 
     def _pipeline(self) -> Any:
         with self._lock:

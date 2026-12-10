@@ -81,6 +81,12 @@ class RfpAnalysisPipeline:
         self._stage_one = self._build_stage_one()
         self._stage_two = self._build_stage_two()
 
+    def warm_up(self) -> None:
+        """Load both local models so the first upload does not wait for them. Implements FR-1.7, PER-1."""
+        with self._lock:
+            self._classifier.load()
+            self._entity_extractor.load()
+
     def classify_document(self, content: bytes, kind: FileKind) -> StageOneResult:
         """Stage 1: text, client format and classified sections. Implements FR-1.2, FR-1.3, FR-1.6."""
         with self._lock:
@@ -91,7 +97,7 @@ class RfpAnalysisPipeline:
         self, sections: Sequence[SplitSection], categories: Sequence[SectionCategory], full_text: str
     ) -> StageTwoResult:
         """Stage 2: entities, scope, requirements and closing date. Implements FR-1.4, FR-1.5, FR-1.9, FR-1.10."""
-        with self._lock:
+        with self._lock, self._entity_extractor.shared_parses():
             state = self._stage_two.invoke(
                 {"sections": list(sections), "categories": list(categories), "full_text": full_text}
             )
@@ -148,8 +154,7 @@ class RfpAnalysisPipeline:
         }
 
     def _detect_delivery_scope(self, state: _StageTwoState) -> _StageTwoState:
-        technical_text = "\n".join(section.text for section in self._technical(state))
-        return {"delivery_scope": self._scope_detector.detect(technical_text)}
+        return {"delivery_scope": self._scope_detector.detect([section.text for section in self._technical(state)])}
 
     def _extract_requirements(self, state: _StageTwoState) -> _StageTwoState:
         return {"requirements": self._requirement_extractor.extract(state["sections"], state["categories"])}

@@ -17,6 +17,11 @@ class FakeSectionClassifier:
         """Optionally fail every call, to test the Failed state."""
         self._is_failing = is_failing
         self.calls = 0
+        self.load_count = 0
+
+    def load(self) -> None:
+        """Nothing to load; counts the preload at start-up."""
+        self.load_count += 1
 
     def classify(self, sections: Sequence[SplitSection]) -> list[Classification]:
         """One classification per section."""

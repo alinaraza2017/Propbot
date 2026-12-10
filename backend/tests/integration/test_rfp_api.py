@@ -226,6 +226,23 @@ def test_failed_parse_is_shown_and_can_be_retried_fr_1_7_rel_5(client, container
     assert client.post(f"/projects/{project_id}/rfp/parsing", headers=headers).status_code == 409
 
 
+def test_models_are_loaded_at_start_up_fr_1_7(settings, container):
+    """FR-1.7, PER-1: the API loads the local models when it starts, not on the first upload."""
+    import time
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    classifier = FakeSectionClassifier()
+    container.rfp_pipeline = container.build_rfp_pipeline(classifier, container.entity_extractor)
+    with TestClient(create_app(settings, container)):
+        deadline = time.monotonic() + 10
+        while classifier.load_count == 0 and time.monotonic() < deadline:
+            time.sleep(0.05)
+    assert classifier.load_count == 1
+
+
 def test_interrupted_parse_is_marked_failed_at_start_up_rel_6(client, container, accounts, api, session):
     """REL-6: a document left in Parsing by a restart becomes Failed and can be retried."""
     from app.api.dependencies import get_rfp_parsing_service

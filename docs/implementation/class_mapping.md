@@ -60,7 +60,7 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | RFPSection.relabel() | `backend/app/domain/rfp_section.py`, `backend/app/services/rfp_analysis_service.py` | `RFPSection.relabel()`, `RfpAnalysisService.relabel()` |
 | Project.setClosingDate() | `backend/app/domain/project.py`, `backend/app/services/rfp_analysis_service.py` | `Project.set_closing_date()`, `RfpAnalysisService.set_closing_date()` |
 | Requirement.accept()/edit()/mergeInto()/reject() (with audit) | `backend/app/services/rfp_analysis_service.py` | `RfpAnalysisService.decide()`, `edit()`, `merge()` |
-| LangGraph pipeline | `backend/app/ai/rfp_analysis_pipeline.py` | `RfpAnalysisPipeline.classify_document()` (stage 1), `extract_details()` (stage 2) |
+| LangGraph pipeline | `backend/app/ai/rfp_analysis_pipeline.py` | `RfpAnalysisPipeline.classify_document()` (stage 1), `extract_details()` (stage 2, inside `EntityExtractor.shared_parses()`), `warm_up()` (model preload at start-up, I89) |
 | Upload RFP use case (Figure 3.27) | `backend/app/services/rfp_upload_service.py`, `backend/app/services/rfp_parsing_service.py` | `RfpUploadService.upload()`, `RfpParsingService.parse()` |
 | Rule files (OPS-5) | `backend/app/infrastructure/rule_config.py` | `RuleConfig` |
 | Project.generateChecklist() (Figure 3.28) | `backend/app/services/checklist_service.py` | `ChecklistService.generate()` |
@@ -89,7 +89,7 @@ Designed classes and operations (Table 3.5, Figures 3.22–3.26) and where they 
 | (OPS-3, not a designed class) token usage recording | `backend/app/services/ai_usage_service.py` | `AiUsageService.ensure_available()`, `record()` |
 | RFPSection.classify() | `backend/app/ai/section_classifier.py`, `backend/app/services/rfp_parsing_service.py` | `SectionClassifier.classify()` (batched for all sections of a document); the result is stored on each `RFPSection` by `RfpParsingService` |
 | RFPSection.extractEntities() | `backend/app/ai/entity_extractor.py`, `backend/app/ai/rfp_analysis_pipeline.py` | `EntityExtractor.extract_entities()` per technical section (stage 2) |
-| EntityExtractor.modalVerbOf() | `backend/app/ai/entity_extractor.py` | `EntityExtractor.modal_verb_of()` (FR-2.2) |
+| EntityExtractor.modalVerbOf() | `backend/app/ai/entity_extractor.py` | `EntityExtractor.modal_verb_of()` (FR-2.2); `sentences_with_modal()` tags the sentences of a whole section from one parse (FR-1.10, I90) |
 
 ## Not built in Phase 1
 

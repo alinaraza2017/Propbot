@@ -86,6 +86,8 @@ class Settings(BaseSettings):
     classifier_max_tokens: int = 256
     classifier_input_chars: int = 1200
     model_cache_dir: Path = Path("/models")
+    # Load the classifier and spaCy at start-up instead of on the first upload (FR-1.7, I89).
+    preload_models: bool = True
     config_dir: Path = BACKEND_ROOT / "config"
     closing_date_dayfirst: bool = True
     local_timezone: str = "Asia/Karachi"
