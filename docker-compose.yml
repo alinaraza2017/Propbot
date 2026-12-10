@@ -73,8 +73,8 @@ services:
       chromadb:
         condition: service_started
     healthcheck:
-      # OPS-2: an unhealthy API stops PID 1 so the restart policy brings it back (REL-1).
-      test: ["CMD-SHELL", "python -m app.cli healthcheck || kill 1"]
+      # OPS-2: an API that stops answering is stopped, so the restart policy brings it back (REL-1).
+      test: ["CMD", "python", "-m", "app.cli", "healthcheck"]
       interval: 30s
       timeout: 15s
       start_period: 600s

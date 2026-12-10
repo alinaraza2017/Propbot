@@ -3,10 +3,13 @@
 import argparse
 import getpass
 import os
+import signal
 import sys
 import uuid
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import Final
 
 import httpx
 
@@ -15,6 +18,7 @@ from app.api.app_container import AppContainer
 from app.core.errors import PropBotError
 from app.core.logging_setup import LoggingSetup
 from app.core.settings import Settings, get_settings
+from app.infrastructure.container_healthcheck import ContainerHealthcheck
 from app.infrastructure.migration_runner import MigrationRunner
 from app.infrastructure.rule_config import RuleConfig
 from app.infrastructure.specification_file_reader import SpecificationFileReader
@@ -22,6 +26,8 @@ from app.services.auth_service import AuthService
 from app.services.specification_import_service import SpecificationImportService
 
 _PASSWORD_VARIABLE = "PROPBOT_SUPER_ADMIN_PASSWORD"
+# Removed by docker-entrypoint.sh at every start.
+_API_ANSWERED_MARKER: Final = Path("/tmp/propbot-api-answered")
 
 
 class PropBotCli:
@@ -102,11 +108,16 @@ class PropBotCli:
         return 0
 
     def _healthcheck(self, _: argparse.Namespace) -> int:
+        stop_api = partial(os.kill, 1, signal.SIGTERM)
+        return ContainerHealthcheck(self._is_api_answering, stop_api, _API_ANSWERED_MARKER).run()
+
+    @staticmethod
+    def _is_api_answering() -> bool:
         try:
             response = httpx.get("http://localhost:8000/health", timeout=10.0)
         except httpx.HTTPError:
-            return 1
-        return 0 if response.status_code == 200 else 1
+            return False
+        return response.status_code == 200
 
 
 if __name__ == "__main__":
