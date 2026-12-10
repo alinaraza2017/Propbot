@@ -3,8 +3,7 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-import openai
-
+from app.ai.ai_client_factory import AiClientFactory
 from app.ai.checklist_extractor import ChecklistExtractor
 from app.ai.client_format_detector import ClientFormatDetector
 from app.ai.closing_date_extractor import ClosingDateExtractor
@@ -12,10 +11,8 @@ from app.ai.datasheet_parameter_extractor import DatasheetParameterExtractor
 from app.ai.datasheet_reader import DatasheetReader
 from app.ai.delivery_scope_detector import DeliveryScopeDetector
 from app.ai.document_text_extractor import DocumentTextExtractor
-from app.ai.embedding_client import EmbeddingClient
 from app.ai.entity_extractor import EntityExtractor
 from app.ai.evidence_matcher import EvidenceMatcher
-from app.ai.llm_client import LLMClient
 from app.ai.passage_splitter import PassageSplitter
 from app.ai.requirement_extractor import RequirementExtractor
 from app.ai.reranker import Reranker
@@ -44,7 +41,6 @@ from app.security.rate_limiter import RateLimiter
 from app.security.token_type import TokenType
 from app.security.upload_validator import UploadValidator
 
-_UNCONFIGURED_KEY = "not-configured"
 _MIN_JWT_SECRET_LENGTH = 32
 
 
@@ -80,13 +76,9 @@ class AppContainer:
         self.jwt_service = JwtService(secret, settings.jwt_algorithm, self._token_lifetimes(settings), self.clock)
         self.access_policy = AccessPolicy()
         self.auth_rate_limiter = RateLimiter(settings.auth_rate_limit_per_minute)
-        openai_client = openai.OpenAI(
-            api_key=settings.openai_api_key.get_secret_value() or _UNCONFIGURED_KEY,
-            timeout=settings.openai_timeout_seconds,
-            max_retries=settings.openai_max_retries,
-        )
-        self.llm_client = LLMClient(openai_client, settings.llm_model)
-        self.embedding_client = EmbeddingClient(openai_client, settings.embedding_model)
+        ai_clients = AiClientFactory(settings)
+        self.llm_client = ai_clients.llm_client()
+        self.embedding_client = ai_clients.embedding_client()
         self._rules = RuleConfig(settings.config_dir)
         self.unit_table = self._rules.unit_table()
         self.constraint_parser = ConstraintParser(self.unit_table, self._rules.constraint_rules())

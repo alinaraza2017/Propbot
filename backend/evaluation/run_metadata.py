@@ -41,8 +41,13 @@ class RunMetadata:
                 "section_classifier": self._hugging_face(settings.classifier_model),
                 "reranker": self._hugging_face(settings.reranker_model),
                 "spacy_pipeline": {"name": settings.spacy_model, "version": self._version(settings.spacy_model)},
-                "llm": {"name": settings.llm_model, "provider": "OpenAI API"},
-                "embedding": {"name": settings.embedding_model, "provider": "OpenAI API"},
+                "llm": {"name": settings.llm_model, "provider": settings.llm_base_url},
+                "embedding": {
+                    "name": settings.local_embedding_model
+                    if settings.embedding_provider == "local"
+                    else settings.embedding_model,
+                    "provider": settings.embedding_provider,
+                },
             },
             "packages": {name: self._version(name) for name in _PACKAGES},
             "python": platform.python_version(),

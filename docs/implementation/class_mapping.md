@@ -101,5 +101,6 @@ Task, Notification (send/markRead), Template, BOQTemplate, ResponsibilityTemplat
 | Purpose | Files |
 |---|---|
 | QUA-1–QUA-3 benchmark harness | `backend/evaluation/` – `EvaluationCli`, `SectionExporter`, `ClassificationEvaluation`, `ChecklistEvaluation`, `RuleRatingEvaluation`, `ClassificationMetrics`, `ChecklistMatcher`, `ChecklistMatch`, `ConfusionMatrixChart`, `LabelColumn`, `BenchmarkCsv`, `ResultsFolder`, `RunMetadata` |
+| Benchmark data preparation (QUA-1–QUA-3 protocol) | `backend/evaluation/benchmark_data/` – `BenchmarkDataCli`, `BenchmarkSplitter`, `SplitFolderWriter`, `LabellingSectionExporter`, `LabelAgreement`, `AgreementCheck`, `SpecificationTable`, `SpecificationCitationCheck`, `VerifiedSpecificationExporter`, `ModelRfpMapper`, `EvaluationInputBuilder` |
 | PER-4 load test | `backend/loadtest/` – `LoadTestCommand`, `AuthLoadTest`, `LoadTestOptions`, `LoadTestAccounts`, `LatencyReport`, `LatencySample` |
 | Shared document-name key (FR-2.1, QUA-2) | `backend/app/domain/document_name.py` – `DocumentName.key()` |

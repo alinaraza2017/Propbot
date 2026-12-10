@@ -74,3 +74,11 @@ ConstraintParser and rated by `Constraint.evaluate` with `PROPBOT_PC_TOLERANCE`.
 that does not parse into a constraint is not rule-evaluated: it is listed under
 `not_parsed_as_constraint` and left out of the agreement. Writes `cases.csv` and the confusion
 matrix (CSV and PNG). The summary gives the agreement against the target (≥ 0.90).
+
+## 5. Benchmark data preparation
+
+`python -m evaluation.benchmark_data <command>` prepares the files the commands above read. It needs
+PyMuPDF, python-docx and the backend settings, but no model and no API key; the commands and the
+labelling rules are described in `docs/implementation/chapter4_notes.md` (section 4) and
+`docs/implementation/labelling_guide.md`. A labelling sheet written by `export-labelling-sections`
+can be passed to `qua1` unchanged once its `category` column is filled.

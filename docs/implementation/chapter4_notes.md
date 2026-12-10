@@ -8,7 +8,7 @@ CLAUDE.md section 8.
 - Vault (FR-9.1, FR-9.2, FR-9.5): files live on the server under `/vault/<org_id>/<project_id>/{RFP,Drafts,Approved,Submission}/`, written with exclusive create (no overwrite: a second file of the same name gets " (2)"), directory mode 0700, file mode 0600; nothing is deleted.
 
 - RFP parsing (FR-1.1–FR-1.10, Figure 3.27): the upload request validates the file (signature, size, ClamAV), creates the project and its vault folders, saves the file in /RFP and returns 202. A FastAPI background task then runs two LangGraph `StateGraph`s:
-  1. Stage 1 (sequential): `DocumentTextExtractor` (PyMuPDF `get_text("dict")` lines with font size and bold flag; python-docx paragraphs with heading levels and table rows) → `ClientFormatDetector` (case-insensitive string match against `config/client_formats.json`, else generic rules) → `SectionSplitter` (heading rules of D1) → `SectionClassifier` (zero-shot). Sections are committed and the document becomes Classified, so W-06 shows them while stage 2 runs.
+  1. Stage 1 (sequential): `DocumentTextExtractor` (PyMuPDF `get_text("dict")` lines with font size and bold flag; python-docx paragraphs with heading levels and table rows) → `ClientFormatDetector` (case-insensitive string match against `config/client_formats.json`, else generic rules) → `SectionSplitter` (heading rules of I72: numbered clause or client/generic heading pattern or Word heading style; table rows and headingless lines stay in the section; sections under `min_section_chars` merge into the previous one) → `SectionClassifier` (zero-shot). Sections are committed and the document becomes Classified, so W-06 shows them while stage 2 runs.
   2. Stage 2 (four parallel branches from START): entities of technical sections, delivery scope of the technical text, requirement sentences of technical and presales sections, closing-date candidates of the full text. All results are written in one transaction; each requirement is parsed into a constraint (D7); the project search vector is rebuilt; the run is audited with its timings. Any exception rolls back and marks the document Failed with a readable reason; "Retry parsing" deletes the partial sections and starts again.
   The engineer then corrects categories (W-07), confirms the closing date (W-08) and decides on each requirement (W-09); every correction is audited.
 - Submission checklist (FR-2.1–FR-2.5, FR-2.7, Figure 3.28, D11): after parsing, "Generate Checklist" sends the section text to GPT-4o-mini in chunks of whole sections (≈ 12 000 characters, each section marked `[§n] heading`), up to 4 calls in parallel. Each call uses OpenAI structured output with a Pydantic schema (document name, mandatory, team, requesting sentence, section number); the prompt forbids documents the text does not request. Every returned item is then checked by rules: the modal verb of the requesting sentence (spaCy tag `MD` / phrase match) decides mandatory (shall/must/should/required to) or optional (may); the responsible team follows the section's category; items with the same normalised name are merged. Items, token usage and the audit record are stored in one transaction. Tick-off is one click, optionally with a file that passes the upload checks and is saved to /Drafts; each change returns the live counters.
@@ -121,6 +121,20 @@ Definitions used:
 - QUA-2 matching: names are compared after `DocumentName.key()` (lower case; every run of characters other than letters and digits becomes one space). An answer-key entry may list alternatives with `|`. Matching is one-to-one in answer-key order. Recall = matched / answer-key entries, precision = matched / extracted items, both per RFP (targets 0.90 and 0.80).
 - QUA-3 agreement = ratings equal to the label / rule-evaluated cases. Cases that the parser does not turn into a constraint are reported separately.
 
+Benchmark data preparation (before the measurements): `python -m evaluation.benchmark_data <command>` (no model or API key needed).
+
+| Command | Purpose |
+|---|---|
+| `split` | Stratified development/test split with a fixed seed (42) of the usable RFPs of `data/inventory.csv`; copies the files to `data/rfps/dev|test/<rfp_id>.<ext>` and writes `data/split.csv`. At most 2 RFPs of a client go to development, at least 1 stays in test, development has at most 7 RFPs. |
+| `export-labelling-sections` | One sheet `<rfp_id>_sections.csv` per test RFP (section number, heading, first 300 characters, page, empty category) with the production splitter; no predicted category. An RFP with more than 30 sections gets a seeded sample of 30 on the sheet and the full list in `--full-dir` (I73). |
+| `agreement` | Percent agreement and Cohen's kappa of two labellers' files (`…_A.csv`, `…_B.csv`) and a CSV of every item to resolve (label differs, label missing, item in one file only). |
+| `check-specifications` | Finds the quotation of every drafted specification row on its cited datasheet page. |
+| `export-verified-specifications` | Writes the rows the team marked `verified` in the import format of `python -m app.cli import-specifications`. |
+| `map-models` | Suggests models for RFPs from the equipment type and the title in `inventory.csv` only. |
+| `build-evaluation-inputs` | Builds `answer_key.csv` (QUA-2) and `qua3_cases.csv` (QUA-3) from the team's checklist sheets and case sheet. |
+
+Cohen's kappa = (observed agreement - chance agreement) / (1 - chance agreement), where chance agreement is the sum over labels of the product of the two labellers' label frequencies; it is 1.0 when both always use one label. Protocol rules and decisions: `decisions.md` I66-I71, `labelling_guide.md`.
+
 Results: not yet available. They depend on the team's labelled benchmark set (see progress.md, "Waiting for team data").
 
 ## 5. Security techniques
@@ -230,12 +244,14 @@ One `docker compose up` on a server with Docker Engine and the Compose plugin (O
 | clamav | `clamav/clamav:1.4` | clamd malware scan of uploads | internal 3310 | `clamav` |
 | mailpit | `axllent/mailpit:v1.21` | local SMTP catcher for invitation, reset and budget emails (replace with a real SMTP server in production) | 8025 (web UI) | – |
 
-All long-running containers use `restart: unless-stopped`. An unhealthy backend stops PID 1 so that Docker restarts it (REL-1, OPS-2).
+All long-running containers use `restart: unless-stopped`. The backend stops PID 1, so that Docker restarts it, only after 5 consecutive failed health checks (REL-1, OPS-2; I78, I80).
 
 Environment variables (names only; see `.env.example`):
 - Secrets (SEC-6): `PROPBOT_OWNER_DB_PASSWORD`, `PROPBOT_APP_DB_PASSWORD`, `PROPBOT_JWT_SECRET`, `PROPBOT_OPENAI_API_KEY`, `PROPBOT_SMTP_PASSWORD`.
 - Email: `PROPBOT_SMTP_HOST`, `PROPBOT_SMTP_PORT`, `PROPBOT_SMTP_USERNAME`, `PROPBOT_SMTP_USE_TLS`, `PROPBOT_PUBLIC_BASE_URL`.
 - Tuning (OPS-5): `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`, `PROPBOT_AI_BUDGET_WARNING_RATIO`, `PROPBOT_PC_TOLERANCE`, `PROPBOT_NEEDS_REVIEW_THRESHOLD`, `PROPBOT_DESCRIPTIVE_FC_THRESHOLD`, `PROPBOT_DESCRIPTIVE_PC_THRESHOLD`, `PROPBOT_RETRIEVAL_TOP_K`, `PROPBOT_PASSAGE_CHUNK_CHARS`, `PROPBOT_PASSAGE_CHUNK_OVERLAP`, `PROPBOT_CHECKLIST_CHUNK_CHARS`, `PROPBOT_CHECKLIST_PARALLEL_CALLS`, `PROPBOT_BCRYPT_ROUNDS`, `PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE`, `PROPBOT_AI_RATE_LIMIT_PER_MINUTE`.
+- AI provider (temporary development deviation from CON-3, I76; leave unset for OpenAI): `PROPBOT_LLM_API_KEY`, `PROPBOT_LLM_BASE_URL`, `PROPBOT_LLM_MODEL`, `PROPBOT_LLM_TOKENS_PER_MINUTE`, `PROPBOT_LLM_REASONING_EFFORT`, `PROPBOT_EMBEDDING_PROVIDER`.
+- Health check: `PROPBOT_HEALTH_FAILURES_BEFORE_RESTART`.
 - Optional in the container environment: `PROPBOT_WORKERS` (uvicorn workers, default 1), `PROPBOT_FORWARDED_ALLOW_IPS` (default `*`). Every other field of `app/core/settings.py` can also be set as `PROPBOT_<FIELD_NAME>`.
 
 First start:

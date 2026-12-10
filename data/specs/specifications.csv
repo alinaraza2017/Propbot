@@ -1,0 +1,78 @@
+model_id,oem,model_name,equipment_type,parameter,value,unit,condition,source_file,page,verified,evidence
+M-01,Arista,7050DX4-32S,switch,400GbE ports,32,ports,,7050X4-Datasheet.pdf,8,,Max 400GbE Ports 1 32 32 32
+M-01,Arista,7050DX4-32S,switch,throughput,12.8,Tbps,,7050X4-Datasheet.pdf,8,,Throughput (FDX)3 12.8 (25.6) Tbps
+M-01,Arista,7050DX4-32S,switch,forwarding rate,5300,Mpps,datasheet states 5.3Bpps; converted to Mpps,7050X4-Datasheet.pdf,8,,Packets/Second 5.3Bpps
+M-01,Arista,7050DX4-32S,switch,maximum power consumption,880,W,,7050X4-Datasheet.pdf,8,,Typical/Max Power 4 353W / 880W 353W / 880W 423W / 1208W
+M-01,Arista,7050DX4-32S,switch,weight,11.1,kg,,7050X4-Datasheet.pdf,8,,Weight 24.4 lbs (11.1kgs)
+M-01,Arista,7050DX4-32S,switch,rack height,1,RU,,7050X4-Datasheet.pdf,8,,Rack Units 1RU 1RU 1RU
+M-01,Arista,7050DX4-32S,switch,redundant power supply,yes,,,7050X4-Datasheet.pdf,8,,Hot-swap Power 2 (1+1 redundant)
+M-01,Arista,7050DX4-32S,switch,hot-swappable modules,yes,,power supplies and fans,7050X4-Datasheet.pdf,3,,1+1 hot-swappable power supplies
+M-01,Arista,7050DX4-32S,switch,bgp,yes,,,7050X4-Datasheet.pdf,4,,"Routing Protocols: OSPF, OSPFv3, BGP, MP-BGP, IS-IS, and RIPv2"
+M-01,Arista,7050DX4-32S,switch,ospf,yes,,,7050X4-Datasheet.pdf,4,,"Routing Protocols: OSPF, OSPFv3, BGP, MP-BGP, IS-IS, and RIPv2"
+M-01,Arista,7050DX4-32S,switch,ipv6,yes,,,7050X4-Datasheet.pdf,5,,"RFC 2460 Internet Protocol, Version 6 (IPv6) Specification"
+M-01,Arista,7050DX4-32S,switch,snmp,yes,,,7050X4-Datasheet.pdf,5,,"SNMP v1, v2, v3"
+M-02,Arista,7050QX-32S,switch,40GbE ports,32,ports,QSFP+,7050QX-32_32S_Datasheet_S.pdf,6,,Max 40GbE Ports 32 x QSFP+ 32 x QSFP+
+M-02,Arista,7050QX-32S,switch,throughput,2.56,Tbps,,7050QX-32_32S_Datasheet_S.pdf,6,,Throughput 2.56 Tbps
+M-02,Arista,7050QX-32S,switch,forwarding rate,1440,Mpps,,7050QX-32_32S_Datasheet_S.pdf,6,,Packets/Second 1440 Mpps
+M-02,Arista,7050QX-32S,switch,maximum power consumption,302,W,,7050QX-32_32S_Datasheet_S.pdf,6,,Typical/Max Power Draw 1 150W /302W 129W /283W
+M-02,Arista,7050QX-32S,switch,weight,9.1,kg,,7050QX-32_32S_Datasheet_S.pdf,6,,Weight 20lbs (9.1kg) 20lbs (9.1kg)
+M-02,Arista,7050QX-32S,switch,rack height,1,RU,,7050QX-32_32S_Datasheet_S.pdf,1,,in a 1RU form factor
+M-02,Arista,7050QX-32S,switch,redundant power supply,yes,,,7050QX-32_32S_Datasheet_S.pdf,6,,Hot-swap Power Supplies 2 (1+1 redundant)
+M-03,Fortinet,FortiGate FG-400G,firewall,ips throughput,25,Gbps,,fortigate-400g-series.pdf,8,,IPS Throughput 2 25 Gbps
+M-03,Fortinet,FortiGate FG-400G,firewall,ngfw throughput,14,Gbps,,fortigate-400g-series.pdf,8,,"NGFW Throughput 2, 4 14 Gbps"
+M-03,Fortinet,FortiGate FG-400G,firewall,threat protection throughput,13,Gbps,,fortigate-400g-series.pdf,8,,"Threat Protection Throughput 2, 5 13 Gbps"
+M-03,Fortinet,FortiGate FG-400G,firewall,firewall throughput,164,Gbps,"IPv4, 1518 byte UDP; the column is shared with FG-401G",fortigate-400g-series.pdf,8,,"IPv4 Firewall Throughput (1518 / 512 / 64 byte, UDP) 164 / 164 / 145 Gbps"
+M-03,Fortinet,FortiGate FG-400G,firewall,ipsec vpn throughput,55,Gbps,512 byte,fortigate-400g-series.pdf,8,,IPsec VPN Throughput (512 byte)1 55 Gbps
+M-03,Fortinet,FortiGate FG-400G,firewall,concurrent sessions,28000000,,TCP; datasheet states 28 Million,fortigate-400g-series.pdf,8,,Concurrent Sessions (TCP) 28 Million
+M-03,Fortinet,FortiGate FG-400G,firewall,firewall latency,2.51,µs,"64 byte, UDP",fortigate-400g-series.pdf,8,,"Firewall Latency (64 byte, UDP) 2.51 μs"
+M-04,Palo Alto Networks,PA-440,firewall,firewall throughput,2.8,Gbps,"HTTP, App-ID and logging enabled (appmix 2.2 Gbps)",pa-400-series-11-0.pdf,4,,Firewall throughput (HTTP/appmix)* 1.3/1.1 Gbps 1.3/1.2 Gbps 1.3/1.2 Gbps 2.8/2.2 Gbps
+M-04,Palo Alto Networks,PA-440,firewall,threat prevention throughput,0.9,Gbps,"HTTP, several subscriptions enabled (appmix 1 Gbps)",pa-400-series-11-0.pdf,4,,Threat Prevention throughput (HTTP/appmix)† 0.6/0.6 Gbps 0.6/0.6 Gbps 0.6/0.6 Gbps 0.9/1 Gbps
+M-04,Palo Alto Networks,PA-440,firewall,ipsec vpn throughput,1.6,Gbps,,pa-400-series-11-0.pdf,4,,0.92 Gbps 0.92 Gbps TBD 1.6 Gbps
+M-04,Palo Alto Networks,PA-440,firewall,max concurrent sessions,200000,,,pa-400-series-11-0.pdf,4,,"64,000 64,000 64,000 200,000"
+M-04,Palo Alto Networks,PA-440,firewall,new sessions per second,34000,,,pa-400-series-11-0.pdf,4,,"11,000 11,000 TBD 34,000"
+M-05,Ruckus,R750,wireless access point,weight,1.01,kg,,RUCKUS R750 Data Sheet.pdf,5,,Weight · 1.01 kg
+M-05,Ruckus,R750,wireless access point,maximum power consumption,22.34,W,"802.3at PoE+, full functionality",RUCKUS R750 Data Sheet.pdf,5,,PoE+ : 22.34W
+M-05,Ruckus,R750,wireless access point,peak phy rate 5ghz,2400,Mbps,,RUCKUS R750 Data Sheet.pdf,4,,5GHz: 2400 Mbps
+M-05,Ruckus,R750,wireless access point,peak phy rate 2.4ghz,1148,Mbps,,RUCKUS R750 Data Sheet.pdf,4,,2.4GHz: 1148 Mbps
+M-05,Ruckus,R750,wireless access point,clients per access point,1024,,,RUCKUS R750 Data Sheet.pdf,4,,Up to 1024 clients per AP
+M-05,Ruckus,R750,wireless access point,802.11ax,yes,,,RUCKUS R750 Data Sheet.pdf,5,,"a, b, g, n, ac, ax"
+M-06,Ruckus,R770,wireless access point,weight,1.36,kg,,RUCKUS R770 Data Sheet.pdf,5,,Weight · 1.36kg
+M-06,Ruckus,R770,wireless access point,maximum power consumption,32,W,"DC power, average/RMS",RUCKUS R770 Data Sheet.pdf,5,,DC Power 32W (Average/RMS)
+M-06,Ruckus,R770,wireless access point,peak phy rate 5ghz,5765,Mbps,,RUCKUS R770 Data Sheet.pdf,5,,5GHz: 5765 Mbps
+M-06,Ruckus,R770,wireless access point,peak phy rate 6ghz,5765,Mbps,,RUCKUS R770 Data Sheet.pdf,5,,6GHz: 5765 Mbps
+M-06,Ruckus,R770,wireless access point,clients per access point,1024,,,RUCKUS R770 Data Sheet.pdf,5,,Up to 1024 clients per AP
+M-07,Huawei,CloudEngine S5735-S24T4XE-V2,switch,forwarding rate,132,Mpps,,Huawei CloudEngine S5735-S-V2 Series Switches Datasheet.pdf,1,,"CloudEngine S5735-S24T4XE-V2 ⚫ 24 x 10/100/1000Base-T ports, 4 x 10 GE SFP+ ports, 2 x 12GE stack ports ⚫ 1+1 power supply backup ⚫ Forwarding performance: 132 Mpps ⚫ Switching capacity*: 176 Gbps/520 Gbps"
+M-07,Huawei,CloudEngine S5735-S24T4XE-V2,switch,switching capacity,176,Gbps,datasheet gives 176 Gbps/520 Gbps; only the first value is recorded,Huawei CloudEngine S5735-S-V2 Series Switches Datasheet.pdf,1,,"CloudEngine S5735-S24T4XE-V2 ⚫ 24 x 10/100/1000Base-T ports, 4 x 10 GE SFP+ ports, 2 x 12GE stack ports ⚫ 1+1 power supply backup ⚫ Forwarding performance: 132 Mpps ⚫ Switching capacity*: 176 Gbps/520 Gbps"
+M-07,Huawei,CloudEngine S5735-S24T4XE-V2,switch,redundant power supply,yes,,,Huawei CloudEngine S5735-S-V2 Series Switches Datasheet.pdf,1,,"CloudEngine S5735-S24T4XE-V2 ⚫ 24 x 10/100/1000Base-T ports, 4 x 10 GE SFP+ ports, 2 x 12GE stack ports ⚫ 1+1 power supply backup ⚫ Forwarding performance: 132 Mpps ⚫ Switching capacity*: 176 Gbps/520 Gbps"
+M-07,Huawei,CloudEngine S5735-S24T4XE-V2,switch,10GbE ports,4,ports,SFP+,Huawei CloudEngine S5735-S-V2 Series Switches Datasheet.pdf,1,,"CloudEngine S5735-S24T4XE-V2 ⚫ 24 x 10/100/1000Base-T ports, 4 x 10 GE SFP+ ports, 2 x 12GE stack ports ⚫ 1+1 power supply backup ⚫ Forwarding performance: 132 Mpps ⚫ Switching capacity*: 176 Gbps/520 Gbps"
+M-08,Cisco,Catalyst C9500-48Y4C,switch,switching capacity,3.2,Tbps,up to,nb-06-cat9500-ser-data-sheet-cte-en.pdf,21,,Switching capacity Up to 480 Gbps Up to 6.4 Tbps2 Up to 3.2 Tbps2 Up to 3.2 Tbps2
+M-08,Cisco,Catalyst C9500-48Y4C,switch,forwarding rate,1000,Mpps,"up to; datasheet states 1 Bpps, converted to Mpps",nb-06-cat9500-ser-data-sheet-cte-en.pdf,21,,Forwarding rate Up to 360 Mpps Up to 2 Bpps Up to 1 Bpps Up to 1 Bpps
+M-09,Cisco,Catalyst C9500-16X,switch,switching capacity,480,Gbps,up to,nb-06-cat9500-ser-data-sheet-cte-en.pdf,21,,Switching capacity Up to 480 Gbps
+M-09,Cisco,Catalyst C9500-16X,switch,forwarding rate,360,Mpps,up to,nb-06-cat9500-ser-data-sheet-cte-en.pdf,21,,Forwarding rate Up to 360 Mpps
+M-10,HPE,CX8325-32C,switch,switching capacity,6.4,Tbps,bidirectional,HPE Networking CX8325 Switch Series QuickSpecs-a00056519enw.pdf,8,,"CX8325-32C provides 6.4 Tbps of bidirectional switching and 2,000 Mpps for forwarding"
+M-10,HPE,CX8325-32C,switch,forwarding rate,2000,Mpps,,HPE Networking CX8325 Switch Series QuickSpecs-a00056519enw.pdf,8,,"CX8325-32C provides 6.4 Tbps of bidirectional switching and 2,000 Mpps for forwarding"
+M-11,Nokia,7750 SR-1x-48D,router,capacity,6,Tbps,full duplex; up to 19.2 Tb/s FD with intelligent aggregation,Nokia_7750_SR_1x_Service_Router_Data_Sheet_EN.pdf,2,,"7750 SR-1x-48D – Fixed, 6.0 Tb/s FD, up to 19.2 Tb/s FD with IA – 48 x 800G QSFP-DD"
+M-11,Nokia,7750 SR-1x-48D,router,800GbE ports,48,ports,QSFP-DD,Nokia_7750_SR_1x_Service_Router_Data_Sheet_EN.pdf,2,,"7750 SR-1x-48D – Fixed, 6.0 Tb/s FD, up to 19.2 Tb/s FD with IA – 48 x 800G QSFP-DD"
+M-11,Nokia,7750 SR-1x-48D,router,rack height,2,RU,stated for the 7750 SR-1x family,Nokia_7750_SR_1x_Service_Router_Data_Sheet_EN.pdf,2,,"At 2RU in height, the compact 7750 SR-1x is available in six licensed variants"
+M-12,Arista,7280CR2-60,switch,switching capacity,12,Tbps,,7280R-DataSheet.pdf,3,,60 port QSFP100 - Up to 60 100G ports with QSFP100 - Maximum of 240 ports of 10GbE or 25GbE with FC and RS FEC - 12Tbps of wire speed performance with 24GB of buﬀer
+M-12,Arista,7280CR2-60,switch,100GbE ports,60,ports,QSFP100,7280R-DataSheet.pdf,3,,60 port QSFP100 - Up to 60 100G ports with QSFP100
+M-12,Arista,7280CR2-60,switch,latency,3.8,µs,from; stated for every model column of the table,7280R-DataSheet.pdf,9,,Latency From 3.8 us From 3.8 us From 3.8 us From 3.8 us From 3.8 us From 3.8 us
+M-13,Ciena,6500-D14,optical transport platform,rack height,13,RU,,6500-D14_DS.pdf,1,,the 6500-D14 is a 13 RU chassis
+M-13,Ciena,6500-D14,optical transport platform,service card slots,14,,,6500-D14_DS.pdf,3,,Number of service card slots 14
+M-13,Ciena,6500-D14,optical transport platform,redundant power supply,yes,,redundant DC,6500-D14_DS.pdf,3,,"Power options Redundant DC, max 60 A"
+M-14,Ciena,6500-D4,optical transport platform,rack height,5,RU,,6500_D4_DS.pdf,1,,The 6500-D4 is a 5 RU chassis
+M-14,Ciena,6500-D4,optical transport platform,service card slots,4,,,6500_D4_DS.pdf,3,,Number of service card slots • Four
+M-14,Ciena,6500-D4,optical transport platform,OTN switching capacity,2.4,Tbps,datasheet writes Tb/s,6500_D4_DS.pdf,3,,OTN switching capacity • OTN: 2.4 Tb/s
+M-14,Ciena,6500-D4,optical transport platform,redundant power supply,yes,,redundant -48/-60 VDC or 110 VDC / 240 VAC,6500_D4_DS.pdf,3,,Power options • Redundant -48 VDC / -60 VDC
+M-15,Cisco,Catalyst C9300-48P,switch,switching capacity,256,Gbps,without stacking,nb-06-cat9300-ser-data-sheet-cte-en.pdf,21,,C9300-48P 256 Gbps 736 Gbps 190.47 Mpps 547.62 Mpps
+M-15,Cisco,Catalyst C9300-48P,switch,forwarding rate,190.47,Mpps,without stacking,nb-06-cat9300-ser-data-sheet-cte-en.pdf,21,,C9300-48P 256 Gbps 736 Gbps 190.47 Mpps 547.62 Mpps
+M-15,Cisco,Catalyst C9300-48P,switch,stacking bandwidth,480,Gbps,StackWise-480 (C9300 SKUs),nb-06-cat9300-ser-data-sheet-cte-en.pdf,18,,C9300 SKUs StackWise-480 480 Gbps
+M-16,HPE,CX6300M-48p (S0E91A),switch,switching capacity,1760,Gbps,,HPE Networking CX6300 Switch Series QuickSpecs-a00073540enw.pdf,32,,Model switching capacity 1760 Gbps
+M-16,HPE,CX6300M-48p (S0E91A),switch,forwarding rate,1310,Mpps,datasheet: model throughput capacity,HPE Networking CX6300 Switch Series QuickSpecs-a00073540enw.pdf,32,,Model throughput capacity 1310 Mpps
+M-16,HPE,CX6300M-48p (S0E91A),switch,weight,7.75,kg,,HPE Networking CX6300 Switch Series QuickSpecs-a00073540enw.pdf,32,,Weight 7.75 kg (17.09 lbs)
+M-17,Nokia,7250 IXR-e3x,router,throughput,2.4,Tbps,full duplex; datasheet writes Tb/s,Nokia_7250_IXR_e3_series_Interconnect_Router_Data_Sheet_EN.pdf,3,,System throughput: Full duplex (FD) 2.4 Tb/s 1.2 Tb/s 400 Gb/s
+M-17,Nokia,7250 IXR-e3x,router,400GbE ports,6,ports,QSFP-DD,Nokia_7250_IXR_e3_series_Interconnect_Router_Data_Sheet_EN.pdf,3,,Connectors • 6 x 400G QSFP-DD
+M-17,Nokia,7250 IXR-e3x,router,rack height,2,RU,,Nokia_7250_IXR_e3_series_Interconnect_Router_Data_Sheet_EN.pdf,4,,Height: 8.6 cm (34 in); 2 RU
+M-18,Nokia,7250 IXR-e2,router,throughput,800,Gbps,datasheet writes Gb/s,Nokia_7250_IXR_e_and_IXR_e2_series_Interconnect_Router_Data_Sheet_EN.pdf,2,,"The 7250 IXR-e2 offers high-performance capabilities, including over 1 Tb/s of interface aggregation and 800 Gb/s throughput."
+M-18,Nokia,7250 IXR-e2,router,rack height,1,RU,stated for all 7250 IXR-e and IXR-e2 variants,Nokia_7250_IXR_e_and_IXR_e2_series_Interconnect_Router_Data_Sheet_EN.pdf,2,,"All 7250 IXR-e and IXR-e2 series variants are compact, 1RU devices"
+M-19,Nokia,7750 SR-2s,router,rack height,5,RU,column order of Table 1,Nokia_7750_SR_s_Service_Router_Data_Sheet_EN.pdf,2,,Height and depth 3RU; 67.79 cm (26.69 in) 3RU; 67.79 cm (26.69 in) 5RU; 81.38 cm (32.04 in)

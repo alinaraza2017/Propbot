@@ -4,7 +4,15 @@ name: propbot
 x-backend-env: &backend-env
   PROPBOT_DATABASE_URL: postgresql+psycopg://propbot_app:${PROPBOT_APP_DB_PASSWORD}@db:5432/propbot
   PROPBOT_JWT_SECRET: ${PROPBOT_JWT_SECRET}
-  PROPBOT_OPENAI_API_KEY: ${PROPBOT_OPENAI_API_KEY}
+  PROPBOT_OPENAI_API_KEY: ${PROPBOT_OPENAI_API_KEY:-}
+  PROPBOT_LLM_API_KEY: ${PROPBOT_LLM_API_KEY:-}
+  PROPBOT_LLM_BASE_URL: ${PROPBOT_LLM_BASE_URL:-https://api.openai.com/v1}
+  PROPBOT_LLM_MODEL: ${PROPBOT_LLM_MODEL:-gpt-4o-mini}
+  PROPBOT_EMBEDDING_PROVIDER: ${PROPBOT_EMBEDDING_PROVIDER:-openai}
+  PROPBOT_HEALTH_FAILURES_BEFORE_RESTART: ${PROPBOT_HEALTH_FAILURES_BEFORE_RESTART:-5}
+  PROPBOT_OPENAI_MAX_RETRIES: ${PROPBOT_OPENAI_MAX_RETRIES:-1}
+  PROPBOT_LLM_TOKENS_PER_MINUTE: ${PROPBOT_LLM_TOKENS_PER_MINUTE:-0}
+  PROPBOT_LLM_REASONING_EFFORT: ${PROPBOT_LLM_REASONING_EFFORT:-}
   PROPBOT_CHROMA_HOST: chromadb
   PROPBOT_CLAMAV_HOST: clamav
   PROPBOT_SMTP_HOST: ${PROPBOT_SMTP_HOST:-mailpit}
@@ -68,8 +76,8 @@ services:
       chromadb:
         condition: service_started
     healthcheck:
-      # OPS-2: an unhealthy API stops PID 1 so the restart policy brings it back (REL-1).
-      test: ["CMD-SHELL", "python -m app.cli healthcheck || kill 1"]
+      # OPS-2: an API that stops answering is stopped, so the restart policy brings it back (REL-1).
+      test: ["CMD", "python", "-m", "app.cli", "healthcheck"]
       interval: 30s
       timeout: 15s
       start_period: 600s

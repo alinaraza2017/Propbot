@@ -1,0 +1,28 @@
+rfp_id,client_group,original_file,set,copied_file
+RFP-01,PLPA,1779637788_6a131e1c73828.pdf,test,RFP-01.pdf
+RFP-02,NTC,1779691778_6a13f1028001e.pdf,test,RFP-02.pdf
+RFP-03,NTC,1779692378_6a13f35ace869.pdf,dev,RFP-03.pdf
+RFP-04,FBR,202531510338505RFB.pdf,dev,RFP-04.pdf
+RFP-05,FBR,2025318831528508RFB-StorageDC-Clean-150325_Final.pdf,test,RFP-05.pdf
+RFP-06,FBR,20253261033215557RFB-DCNWEQP-Final.pdf,test,RFP-06.pdf
+RFP-07,FBR,20253261034010908RFB-NWSecEqp-230325-updated.pdf,dev,RFP-07.pdf
+RFP-08,PEF,2026-03-24-283ITB and bidding doc.pdf,test,RFP-08.pdf
+RFP-09,DUHS,307-BD-Procurement-of-Next-Generation-Internet-Firewall-with-HA-for-DMC-and-OJHA-Campus.pdf,test,RFP-09.pdf
+RFP-10,DUHS,310-BD-Procurement-of-Datacenter-Solution-with-Cooling-Allied-Items.pdf,dev,RFP-10.pdf
+RFP-11,DUHS,311-BD-Procurement-of-Network-Hardware.pdf,dev,RFP-11.pdf
+RFP-12,PTA,ad_bid_doc_22122021.pdf,test,RFP-12.pdf
+RFP-13,AIOU,AIOU Tender Document.pdf,test,RFP-13.pdf
+RFP-14,NTISB-nCERT,bidding-document (1).pdf,test,RFP-14.pdf
+RFP-15,MoPDSI,bidding-document (2).pdf,test,RFP-15.pdf
+RFP-16,FMC,bidding-document.pdf,test,RFP-16.pdf
+RFP-17,NTariffC,III-Revamping-of-Data-Center RFP.pdf,test,RFP-17.pdf
+RFP-18,IIUI,IIUI tender-02072025-B.pdf,test,RFP-18.pdf
+RFP-19,ISMO,ISMO Tender Document.pdf,test,RFP-19.pdf
+RFP-20,OGDCL,MASTER SET OF TENDER DOCUMENT-ARIBA - SINGLE STAGE ONE ENVELOPE.docx,test,RFP-20.docx
+RFP-21,SECP,NGFW-T20iv_compressed.pdf,test,RFP-21.pdf
+RFP-22,PMD,PMD RFQ - Dell EMC Unity XT 380.pdf,test,RFP-22.pdf
+RFP-23,NTISB-nCERT,tender-23.pdf,dev,RFP-23.pdf
+RFP-24,GCISC,Tender-document-GCISC-2025.pdf,test,RFP-24.pdf
+RFP-25,PSDF,Tender-Document-Provisioning-Installation-and-Commissioning-of-Network-Switches.pdf,test,RFP-25.pdf
+RFP-26,HEC,Tender-Wi-Fi-SLA.pdf,test,RFP-26.pdf
+RFP-27,SBP-BSC,TNDR-21-Apr-25.pdf,test,RFP-27.pdf

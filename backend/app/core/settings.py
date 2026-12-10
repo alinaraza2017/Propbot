@@ -2,11 +2,13 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Final, Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+OPENAI_BASE_URL: Final = "https://api.openai.com/v1"
 
 
 class Settings(BaseSettings):
@@ -52,7 +54,17 @@ class Settings(BaseSettings):
     openai_timeout_seconds: float = 60.0
     openai_max_retries: int = 1
     llm_model: str = "gpt-4o-mini"
+    # Temporary development switch (decision I76): any OpenAI-compatible provider. An empty key means the
+    # OpenAI key; the defaults are the approved configuration (CON-3).
+    llm_api_key: SecretStr = SecretStr("")
+    llm_base_url: str = OPENAI_BASE_URL
+    # Only for providers other than OpenAI (I79): pacing under a tokens-per-minute limit (0 = off) and the
+    # reasoning effort sent to reasoning models ("" = provider default).
+    llm_tokens_per_minute: int = 0
+    llm_reasoning_effort: str = ""
+    embedding_provider: Literal["openai", "local"] = "openai"
     embedding_model: str = "text-embedding-3-small"
+    local_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     ai_monthly_token_budget: int = 2_000_000
     ai_budget_warning_ratio: float = 0.8
 
@@ -96,7 +108,8 @@ class Settings(BaseSettings):
     passage_chunk_chars: int = 600
     passage_chunk_overlap: int = 80
 
-    # Operations (OPS-1).
+    # Operations (OPS-1, REL-1): failed health probes in a row before the API is restarted.
+    health_failures_before_restart: int = 5
     log_dir: Path = Path("/var/log/propbot")
     log_retention_days: int = 30
     log_level: str = "INFO"

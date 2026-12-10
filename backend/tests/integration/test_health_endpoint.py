@@ -8,4 +8,4 @@ def test_ops2_health_reports_components(client, container) -> None:
     container.llm_client = FakeDatabaseProbe(True)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "up", "api": "up", "postgresql": "up", "chromadb": "up", "openai": "up"}
+    assert response.json() == {"status": "up", "api": "up", "postgresql": "up", "chromadb": "up", "llm": "up"}
