@@ -108,7 +108,8 @@ class Settings(BaseSettings):
     passage_chunk_chars: int = 600
     passage_chunk_overlap: int = 80
 
-    # Operations (OPS-1).
+    # Operations (OPS-1, REL-1): failed health probes in a row before the API is restarted.
+    health_failures_before_restart: int = 5
     log_dir: Path = Path("/var/log/propbot")
     log_retention_days: int = 30
     log_level: str = "INFO"

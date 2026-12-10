@@ -219,3 +219,97 @@ python -m evaluation --results-dir /benchmark/results qua3 --cases /benchmark/ev
 Rebuild the split and the sheets from `data/inventory.csv`: `python -m evaluation.benchmark_data split --inventory ../data/inventory.csv --raw-dir ../data/raw/rfps --rfps-dir ../data/rfps --output ../data/split.csv --seed 42`, then `export-labelling-sections --split ../data/split.csv --rfps-dir ../data/rfps --output-dir ../data/labels/sections --full-dir ../data/labels/sections_full --seed 42` (this overwrites filled sheets: run it only before labelling).
 
 What the team must do next: (1) write the three decisions at the end of `labelling_guide.md`; (2) decide how to handle the labelling load (finding 1); (3) label (two labellers), run the agreement check, resolve; (4) verify the specification rows and draft the rest; (5) write the QUA-3 cases; (6) confirm decisions I66-I71; (7) run the evaluation and copy numbers only from the `run.json` files.
+
+## Phase 1 verification run (10 December 2026, temporary AI provider)
+
+Docker Compose stack on a development machine (CPU only, Docker limited to 7.6 GB; **not** the reference server).
+LLM: Groq `openai/gpt-oss-120b`; embeddings: local `all-MiniLM-L6-v2` (I76). Only development RFPs were opened.
+
+**Result:** 43 of 45 FRs verified. FR-1.7 is not met (timing) and FR-1.6 is partial (waiting for team data).
+**M0-M7 are therefore not fully done:** M4 stays open on FR-1.6 and FR-1.7, and PER-4 (M7) was not re-measured.
+Results that depend on the LLM or embeddings (FR-2.1, FR-3.9) must be repeated on the CON-3 models.
+
+### FR status
+
+"Unit test" and "Integration test" mean a test that cites the FR ID.
+
+| FR | Subject | Backend | Screen | Unit test | Integration test | Verified on the running stack |
+|---|---|---|---|---|---|---|
+| FR-1.1 | RFP upload | Yes | W-06 | – | Yes | Yes |
+| FR-1.2 | Text extraction (PDF, Word) | Yes | W-06 | Yes | – | Yes (PDF; .docx by test only) |
+| FR-1.3 | Section classification | Yes | W-06 | Yes | Yes | Yes |
+| FR-1.4 | Entity extraction | Yes | W-06 | Yes | Yes | Yes |
+| FR-1.5 | Delivery scope | Yes | W-06 | Yes | Yes | Yes |
+| FR-1.6 | Client format detection | Partial | W-06 | Yes | Yes | Partial: DUHS detected; PTCL, OGDCL, Zong, Telenor have no patterns |
+| FR-1.7 | Parsing turnaround | Yes | W-06 | – | Yes | **No**: runs, but misses 60 s / 180 s |
+| FR-1.8 | Re-label section | Yes | W-07 | – | Yes | Yes |
+| FR-1.9 | Closing date | Yes | W-08 | Yes | Yes | Yes (detected and confirmed; typed entry not exercised) |
+| FR-1.10 | Requirement registry | Yes | W-09 | Yes | Yes | Yes |
+| FR-2.1 | Checklist extraction | Yes | W-11 | Yes | Yes | Yes (temporary model) |
+| FR-2.2 | Mandatory / optional | Yes | W-11 | Yes | Yes | Yes |
+| FR-2.3 | Responsible team | Yes | W-11 | Yes | Yes | Yes |
+| FR-2.4 | Tick-off | Yes | W-11 | – | Yes | Yes |
+| FR-2.5 | Live counters | Yes | W-11 | – | Yes | Yes |
+| FR-2.7 | Custom item | Yes | W-12 | – | Yes | Yes |
+| FR-3.1 | Proposed equipment | Yes | W-13 | – | Yes | Yes |
+| FR-3.2 | Specification retrieval | Yes | W-13 | Yes | Yes | Yes |
+| FR-3.3 | Rule-based evaluation | Yes | W-14 | Yes | Yes | Yes |
+| FR-3.4 | Compliance percentage | Yes | W-14 | Yes | Yes | Yes |
+| FR-3.5 | NC highlighting | Yes | W-14 | Yes | Yes | Yes |
+| FR-3.6 | Manual override | Yes | W-15 | Yes | Yes | Yes |
+| FR-3.7 | Matrix export | Yes | W-14 | Yes | Yes | Yes |
+| FR-3.8 | Multi-model comparison | Yes | W-14 | – | Yes | Yes (2 models; limit of 3 by test) |
+| FR-3.9 | Descriptive matching | Yes | W-14 | Yes | – | Yes (temporary embeddings) |
+| FR-3.10 | Evidence and review flag | Yes | W-14 | Yes | Yes | Yes |
+| FR-9.1 | Folder structure | Yes | W-26 | – | Yes | Yes |
+| FR-9.2 | Automatic vault saving | Yes | W-26 | – | Yes | Yes |
+| FR-9.3 | Vault search | Yes | W-25 | – | Yes | Yes |
+| FR-9.5 | On-premise storage | Yes | W-26 | – | Yes | Yes |
+| FR-9.6 | Project status | Yes | W-25 | – | Yes | Yes |
+| FR-12.1 | Company workspace | Yes | W-35 | – | Yes | Yes |
+| FR-12.2 | Tenant isolation | Yes | all | – | Yes | Yes |
+| FR-12.3 | Organisation list | Yes | W-34 | – | Yes | Yes |
+| FR-13.1 | Roles (RBAC) | Yes | all | Yes | Yes | Yes |
+| FR-13.2 | Invitation | Yes | W-37, W-04 | Yes | Yes | Yes |
+| FR-13.4 | Session token | Yes | W-01 | Yes | Yes | Yes (24 h expiry by test only) |
+| FR-13.5 | Deactivation | Yes | W-38 | Yes | Yes | Yes |
+| FR-13.6 | Password reset | Yes | W-02, W-03 | – | Yes | Yes |
+| FR-15.1 | Audit record | Yes | W-41 | – | Yes | Yes |
+| FR-15.2 | Record fields | Yes | W-41 | – | Yes | Yes |
+| FR-15.3 | Filtering | Yes | W-41 | – | Yes | Yes |
+| FR-15.4 | Insert-only | Yes | none (database) | – | Yes | Yes (UPDATE and DELETE refused by PostgreSQL) |
+| FR-15.5 | CSV export | Yes | W-41 | – | Yes | Yes |
+| FR-15.6 | Project timeline | Yes | W-42 | – | Yes | Yes |
+
+### Parsing time (FR-1.7, PER-1; upload and parsing only, no LLM)
+
+| Development RFP | Pages | Sections classified (target 60 s) | Fully extracted (target 180 s) |
+|---|---|---|---|
+| RFP-10 | 43 | 145.5 s | 224.7 s |
+| RFP-03 (largest; the targets apply up to 100 pages) | 169 | 351 s | 683 s (a short test ran at the same time) |
+
+### Walk-through on RFP-10
+
+DUHS format detected; 17 sections; 103 requirements; closing date found and confirmed; checklist generated once
+(41 items); custom item, tick-off and file attachment; compliance matrix for 2 models over 7 accepted requirements;
+override; .xlsx export to /Approved; vault, timeline, audit log, read-only view, password reset, second
+organisation sees nothing. The 12 specification rows of one model were marked verified in a scratch copy so that the
+import could be exercised: **this is not the team's verification**; `data/specs/specifications.csv` is unchanged.
+The compliance matrix was run twice: the first run exposed the parser defect below.
+
+LLM tokens (`ai_usage`): checklist extraction 28,972; compliance matrix 0 (local embeddings); no other feature calls
+the LLM.
+
+### Defects found and fixed
+
+- The model downloader and the classifier used different cache folders (I77).
+- The container health check stopped the API while it was starting, and again during a long parse (I78, I80).
+- "minimum cooling capacity of 25kW" was read as "at most 25 kW" (I81).
+- Requests over the free-tier token rate and long checklist requests: token pacing and a longer proxy timeout (I79).
+
+### Open
+
+- A requirement is compared with the only specification value of the same dimension even when the names differ (I82).
+- Datasheet parameter extraction is noisy; the engineer must review it before confirming.
+- Screenshots of the 25 Phase-1 screens: `docs/implementation/screenshots/` (W-34 shows 0 active users because it was
+  taken before the first activation).

@@ -27,7 +27,7 @@ from app.services.specification_import_service import SpecificationImportService
 
 _PASSWORD_VARIABLE = "PROPBOT_SUPER_ADMIN_PASSWORD"
 # Removed by docker-entrypoint.sh at every start.
-_API_ANSWERED_MARKER: Final = Path("/tmp/propbot-api-answered")
+_HEALTH_FAILURE_FILE: Final = Path("/tmp/propbot-health-failures")
 
 
 class PropBotCli:
@@ -109,12 +109,18 @@ class PropBotCli:
 
     def _healthcheck(self, _: argparse.Namespace) -> int:
         stop_api = partial(os.kill, 1, signal.SIGTERM)
-        return ContainerHealthcheck(self._is_api_answering, stop_api, _API_ANSWERED_MARKER).run()
+        healthcheck = ContainerHealthcheck(
+            self._is_api_answering,
+            stop_api,
+            _HEALTH_FAILURE_FILE,
+            self._settings.health_failures_before_restart,
+        )
+        return healthcheck.run()
 
     @staticmethod
     def _is_api_answering() -> bool:
         try:
-            response = httpx.get("http://localhost:8000/health", timeout=10.0)
+            response = httpx.get("http://localhost:8000/health", timeout=12.0)
         except httpx.HTTPError:
             return False
         return response.status_code == 200

@@ -244,12 +244,14 @@ One `docker compose up` on a server with Docker Engine and the Compose plugin (O
 | clamav | `clamav/clamav:1.4` | clamd malware scan of uploads | internal 3310 | `clamav` |
 | mailpit | `axllent/mailpit:v1.21` | local SMTP catcher for invitation, reset and budget emails (replace with a real SMTP server in production) | 8025 (web UI) | – |
 
-All long-running containers use `restart: unless-stopped`. An unhealthy backend stops PID 1 so that Docker restarts it (REL-1, OPS-2).
+All long-running containers use `restart: unless-stopped`. The backend stops PID 1, so that Docker restarts it, only after 5 consecutive failed health checks (REL-1, OPS-2; I78, I80).
 
 Environment variables (names only; see `.env.example`):
 - Secrets (SEC-6): `PROPBOT_OWNER_DB_PASSWORD`, `PROPBOT_APP_DB_PASSWORD`, `PROPBOT_JWT_SECRET`, `PROPBOT_OPENAI_API_KEY`, `PROPBOT_SMTP_PASSWORD`.
 - Email: `PROPBOT_SMTP_HOST`, `PROPBOT_SMTP_PORT`, `PROPBOT_SMTP_USERNAME`, `PROPBOT_SMTP_USE_TLS`, `PROPBOT_PUBLIC_BASE_URL`.
 - Tuning (OPS-5): `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`, `PROPBOT_AI_BUDGET_WARNING_RATIO`, `PROPBOT_PC_TOLERANCE`, `PROPBOT_NEEDS_REVIEW_THRESHOLD`, `PROPBOT_DESCRIPTIVE_FC_THRESHOLD`, `PROPBOT_DESCRIPTIVE_PC_THRESHOLD`, `PROPBOT_RETRIEVAL_TOP_K`, `PROPBOT_PASSAGE_CHUNK_CHARS`, `PROPBOT_PASSAGE_CHUNK_OVERLAP`, `PROPBOT_CHECKLIST_CHUNK_CHARS`, `PROPBOT_CHECKLIST_PARALLEL_CALLS`, `PROPBOT_BCRYPT_ROUNDS`, `PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE`, `PROPBOT_AI_RATE_LIMIT_PER_MINUTE`.
+- AI provider (temporary development deviation from CON-3, I76; leave unset for OpenAI): `PROPBOT_LLM_API_KEY`, `PROPBOT_LLM_BASE_URL`, `PROPBOT_LLM_MODEL`, `PROPBOT_LLM_TOKENS_PER_MINUTE`, `PROPBOT_LLM_REASONING_EFFORT`, `PROPBOT_EMBEDDING_PROVIDER`.
+- Health check: `PROPBOT_HEALTH_FAILURES_BEFORE_RESTART`.
 - Optional in the container environment: `PROPBOT_WORKERS` (uvicorn workers, default 1), `PROPBOT_FORWARDED_ALLOW_IPS` (default `*`). Every other field of `app/core/settings.py` can also be set as `PROPBOT_<FIELD_NAME>`.
 
 First start:

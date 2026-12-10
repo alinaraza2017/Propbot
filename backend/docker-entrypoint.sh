@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts the API: downloads missing local models into the cached volume, then serves.
 set -e
-rm -f /tmp/propbot-api-answered
+rm -f /tmp/propbot-health-failures
 python -m app.cli download-models
 # nginx overwrites X-Forwarded-For with the real client address; the API port is reachable only from the
 # compose network, so the header is trusted and the per-IP sign-in limit (SEC-8) counts each client address, not nginx.
