@@ -61,6 +61,13 @@ EXPECTED_ACCESS = {
     ("GET", f"{_PROJECT}/vault"): Permission.VIEW_PROJECTS,
     ("GET", f"{_PROJECT}/vault/{{folder}}"): Permission.VIEW_PROJECTS,
     ("GET", f"{_PROJECT}/vault/{{folder}}/{{file_name}}"): Permission.VIEW_PROJECTS,
+    ("GET", f"{_PROJECT}/tasks"): Permission.VIEW_PROJECTS,
+    ("POST", f"{_PROJECT}/tasks"): Permission.MANAGE_TASKS,
+    ("PUT", f"{_PROJECT}/tasks/{{task_id}}"): Permission.MANAGE_TASKS,
+    ("GET", "/tasks"): Permission.VIEW_PROJECTS,
+    ("GET", "/tasks/assignees"): Permission.MANAGE_TASKS,
+    ("GET", "/notifications"): AUTHENTICATED,
+    ("PUT", "/notifications/{notification_id}/read"): AUTHENTICATED,
 }
 
 

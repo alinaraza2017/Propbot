@@ -2,14 +2,14 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { AlertBell } from "@/components/AlertBell";
 import { SearchInput } from "@/components/SearchInput";
-
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ROLE_LABELS } from "@/lib/roles";
 
-/** Top bar with the vault search (FR-9.3), the signed-in user's name, role, initials and sign-out. */
+/** Top bar with the vault search (FR-9.3), the alert bell (FR-17.4), the signed-in user's name, role, initials and sign-out. */
 export function TopBar() {
   const { user, signOut, can } = useAuth();
   const navigate = useNavigate();
@@ -34,6 +34,7 @@ export function TopBar() {
         )}
       </form>
       <div className="flex items-center gap-3">
+        {user.org_id && <AlertBell />}
         <div className="text-right">
           <p className="text-sm font-semibold">{user.name}</p>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

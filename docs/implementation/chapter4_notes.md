@@ -14,6 +14,8 @@ CLAUDE.md section 8.
 - Submission checklist (FR-2.1–FR-2.5, FR-2.7, Figure 3.28, D11): after parsing, "Generate Checklist" sends the section text to GPT-4o-mini in chunks of whole sections (≈ 12 000 characters, each section marked `[§n] heading`), up to 4 calls in parallel. Each call uses OpenAI structured output with a Pydantic schema (document name, mandatory, team, requesting sentence, section number); the prompt forbids documents the text does not request. Every returned item is then checked by rules: the modal verb of the requesting sentence (spaCy tag `MD` / phrase match) decides mandatory (shall/must/should/required to) or optional (may); the responsible team follows the section's category; items with the same normalised name are merged. Items, token usage and the audit record are stored in one transaction. Tick-off is one click, optionally with a file that passes the upload checks and is saved to /Drafts; each change returns the live counters.
 - Compliance matrix (FR-3.1–FR-3.10, Figures 3.30/3.31, D7–D10): the engineer adds up to three proposed models. A model found in the organisation's specification database (loaded by the import command) brings a confirmed parameter table; any other model needs an OEM datasheet PDF, from which `DatasheetParameterExtractor` reads table rows (PyMuPDF `find_tables`) and "label: value" lines, marking values that are exactly "number + known unit" as confident. The engineer edits and confirms the parameters on W-13; the run is refused while any parameter is unconfirmed. `ComplianceService.run()` then rates every accepted requirement for every model: requirements with a constraint (numeric/boolean, parsed at extraction time by D7 patterns) are evaluated by `Constraint.evaluate()` after unit normalisation; descriptive requirements go through `EvidenceMatcher` – one batched text-embedding-3-small call for all requirement texts and passages, cosine top-5 per model in NumPy, one batched cross-encoder rerank, sigmoid to 0–1, rating by thresholds. All rows are computed first and then replace the old ones in one transaction; overrides are carried over. The matrix shows the percentage per model and NC rows in red with "Disqualification risk"; the engineer can override any rating with a mandatory note and export the matrix to .xlsx in /Approved.
 
+Bid tasks (Module 17, added to Phase 1 on 10 December 2026, web only). When the engineer confirms the closing date (and whenever checklist items are added afterwards) `BidTaskGenerator` creates one Pending task per checklist item without a task, due a configured 14 days before the closing date; a due date already passed is moved to the midpoint between now and the closing date (Table 2.55). Engineers and Org Admins add tasks, assign them and change due date and status along Figure 3.53; every change is written to the audit log. A daily job inside the API (`DailyJobRunner` -> `TaskDeadlineCheck`, at start-up and every 24 h) moves incomplete past-due tasks to Overdue and writes one in-app alert to the assignee on entry, plus one "due soon" alert when a task comes within 2 days of its due date. Alerts hold only the event type, the project and a link (SEC-12). Push and email delivery (Module 18) are not built (decisions I83-I88).
+
 ## 2. Algorithms
 
 ### Algorithm 1 – Zero-shot section classification (FR-1.3, D3)
@@ -206,12 +208,19 @@ Results: not yet available. They depend on the team's labelled benchmark set (se
 | GET | /projects/{project_id}/vault | all organisation roles | FR-9.1 |
 | GET | /projects/{project_id}/vault/{folder} | all organisation roles | FR-9.1, FR-9.2 |
 | GET | /projects/{project_id}/vault/{folder}/{file_name} | all organisation roles | FR-9.1, FR-9.5 |
+| GET | /projects/{project_id}/tasks | all organisation roles | FR-17.3 |
+| POST | /projects/{project_id}/tasks | Presales Engineer, Org Admin | FR-17.2, FR-17.5 |
+| PUT | /projects/{project_id}/tasks/{task_id} | Presales Engineer, Org Admin | FR-17.2, FR-17.5 |
+| GET | /tasks | all organisation roles | FR-17.3 |
+| GET | /tasks/assignees | Presales Engineer, Org Admin | FR-17.2 |
+| GET | /notifications | any signed-in user | FR-17.4 |
+| PUT | /notifications/{notification_id}/read | any signed-in user | FR-17.4 |
 | POST | /projects (multipart: project_name, telecom_client, file) | Presales Engineer | FR-1.1, FR-1.7, SEC-9 |
 | GET | /projects/{project_id}/rfp | all organisation roles | FR-1.5–FR-1.7, FR-1.9 |
 | POST | /projects/{project_id}/rfp/parsing | Presales Engineer | FR-1.7, REL-5 |
 | GET | /projects/{project_id}/rfp/sections | all organisation roles | FR-1.3, FR-1.4 |
 | PUT | /projects/{project_id}/rfp/sections/{section_id}/category | Presales Engineer | FR-1.8 |
-| PUT | /projects/{project_id}/closing-date | Presales Engineer | FR-1.9 |
+| PUT | /projects/{project_id}/closing-date | Presales Engineer | FR-1.9, FR-17.1 |
 | GET | /projects/{project_id}/requirements | all organisation roles | FR-1.10 |
 | PUT | /projects/{project_id}/requirements/{requirement_id}/status | Presales Engineer | FR-1.10 |
 | PUT | /projects/{project_id}/requirements/{requirement_id}/text | Presales Engineer | FR-1.10 |
@@ -249,7 +258,7 @@ All long-running containers use `restart: unless-stopped`. The backend stops PID
 Environment variables (names only; see `.env.example`):
 - Secrets (SEC-6): `PROPBOT_OWNER_DB_PASSWORD`, `PROPBOT_APP_DB_PASSWORD`, `PROPBOT_JWT_SECRET`, `PROPBOT_OPENAI_API_KEY`, `PROPBOT_SMTP_PASSWORD`.
 - Email: `PROPBOT_SMTP_HOST`, `PROPBOT_SMTP_PORT`, `PROPBOT_SMTP_USERNAME`, `PROPBOT_SMTP_USE_TLS`, `PROPBOT_PUBLIC_BASE_URL`.
-- Tuning (OPS-5): `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`, `PROPBOT_AI_BUDGET_WARNING_RATIO`, `PROPBOT_PC_TOLERANCE`, `PROPBOT_NEEDS_REVIEW_THRESHOLD`, `PROPBOT_DESCRIPTIVE_FC_THRESHOLD`, `PROPBOT_DESCRIPTIVE_PC_THRESHOLD`, `PROPBOT_RETRIEVAL_TOP_K`, `PROPBOT_PASSAGE_CHUNK_CHARS`, `PROPBOT_PASSAGE_CHUNK_OVERLAP`, `PROPBOT_CHECKLIST_CHUNK_CHARS`, `PROPBOT_CHECKLIST_PARALLEL_CALLS`, `PROPBOT_BCRYPT_ROUNDS`, `PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE`, `PROPBOT_AI_RATE_LIMIT_PER_MINUTE`.
+- Tuning (OPS-5): `PROPBOT_AI_MONTHLY_TOKEN_BUDGET`, `PROPBOT_AI_BUDGET_WARNING_RATIO`, `PROPBOT_PC_TOLERANCE`, `PROPBOT_NEEDS_REVIEW_THRESHOLD`, `PROPBOT_DESCRIPTIVE_FC_THRESHOLD`, `PROPBOT_DESCRIPTIVE_PC_THRESHOLD`, `PROPBOT_RETRIEVAL_TOP_K`, `PROPBOT_PASSAGE_CHUNK_CHARS`, `PROPBOT_PASSAGE_CHUNK_OVERLAP`, `PROPBOT_CHECKLIST_CHUNK_CHARS`, `PROPBOT_CHECKLIST_PARALLEL_CALLS`, `PROPBOT_BCRYPT_ROUNDS`, `PROPBOT_AUTH_RATE_LIMIT_PER_MINUTE`, `PROPBOT_AI_RATE_LIMIT_PER_MINUTE`, `PROPBOT_TASK_CHECKLIST_ITEM_OFFSET_DAYS`, `PROPBOT_TASK_DEADLINE_ALERT_DAYS`, `PROPBOT_TASK_CHECK_INTERVAL_HOURS`.
 - AI provider (temporary development deviation from CON-3, I76; leave unset for OpenAI): `PROPBOT_LLM_API_KEY`, `PROPBOT_LLM_BASE_URL`, `PROPBOT_LLM_MODEL`, `PROPBOT_LLM_TOKENS_PER_MINUTE`, `PROPBOT_LLM_REASONING_EFFORT`, `PROPBOT_EMBEDDING_PROVIDER`.
 - Health check: `PROPBOT_HEALTH_FAILURES_BEFORE_RESTART`.
 - Optional in the container environment: `PROPBOT_WORKERS` (uvicorn workers, default 1), `PROPBOT_FORWARDED_ALLOW_IPS` (default `*`). Every other field of `app/core/settings.py` can also be set as `PROPBOT_<FIELD_NAME>`.

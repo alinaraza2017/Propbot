@@ -9,6 +9,7 @@ from app.domain.compliance_row import ComplianceRow
 from app.domain.constraint import Constraint
 from app.domain.extracted_entity import ExtractedEntity
 from app.domain.matrix_model import MatrixModel
+from app.domain.notification import Notification
 from app.domain.organisation import Organisation
 from app.domain.project import Project
 from app.domain.project_member import ProjectMember
@@ -16,6 +17,7 @@ from app.domain.proposed_model import ProposedModel
 from app.domain.requirement import Requirement
 from app.domain.rfp_document import RFPDocument
 from app.domain.rfp_section import RFPSection
+from app.domain.task import Task
 from app.domain.user import User
 
 __all__ = [
@@ -28,6 +30,7 @@ __all__ = [
     "Constraint",
     "ExtractedEntity",
     "MatrixModel",
+    "Notification",
     "Organisation",
     "Project",
     "ProjectMember",
@@ -35,5 +38,6 @@ __all__ = [
     "Requirement",
     "RFPDocument",
     "RFPSection",
+    "Task",
     "User",
 ]

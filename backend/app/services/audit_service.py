@@ -17,6 +17,7 @@ from app.domain.user import User
 from app.infrastructure.repositories.audit_log_repository import AuditLogRepository
 
 PLATFORM_ORG_ID: Final = uuid.UUID(int=0)
+SYSTEM_USER_NAME: Final = "PropBot daily task check"
 _CSV_HEADER: Final = ["timestamp", "user_id", "user_name", "action_type", "project_id", "project_name", "details_json"]
 
 
@@ -45,6 +46,17 @@ class AuditService:
         owner = org_id or (project.org_id if project else None) or actor.org_id or PLATFORM_ORG_ID
         record = AuditLog.record(
             owner, actor.user_id, actor.name, action, (project.project_id, project.name) if project else None, details
+        )
+        self._session.add(record)
+        return record
+
+    def record_system(self, action: AuditAction, details: dict[str, Any], project: Project) -> AuditLog:
+        """Stage the audit record of a change made by a scheduled job, not by a user. Implements FR-15.1, FR-17.5.
+
+        The job has no user account, so the nil UUID and a fixed name stand for it (decision I86).
+        """
+        record = AuditLog.record(
+            project.org_id, PLATFORM_ORG_ID, SYSTEM_USER_NAME, action, (project.project_id, project.name), details
         )
         self._session.add(record)
         return record

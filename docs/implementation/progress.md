@@ -280,6 +280,11 @@ Results that depend on the LLM or embeddings (FR-2.1, FR-3.9) must be repeated o
 | FR-15.4 | Insert-only | Yes | none (database) | – | Yes | Yes (UPDATE and DELETE refused by PostgreSQL) |
 | FR-15.5 | CSV export | Yes | W-41 | – | Yes | Yes |
 | FR-15.6 | Project timeline | Yes | W-42 | – | Yes | Yes |
+| FR-17.1 | Automatic task creation | Yes | W-44 | Yes | Yes | Yes (checklist items only, I84) |
+| FR-17.2 | Manual task assignment | Yes | W-45 | Yes | Yes | Yes |
+| FR-17.3 | Task views | Yes | W-44 | Yes | Yes | Yes |
+| FR-17.4 | Deadline alerts | Partial | W-46 | Yes | Yes | Yes (web in-app only; Module 18 part open, I83) |
+| FR-17.5 | Task audit logging | Yes | W-42 | – | Yes | Yes |
 
 ### Parsing time (FR-1.7, PER-1; upload and parsing only, no LLM)
 
@@ -313,3 +318,28 @@ the LLM.
 - Datasheet parameter extraction is noisy; the engineer must review it before confirming.
 - Screenshots of the 25 Phase-1 screens: `docs/implementation/screenshots/` (W-34 shows 0 active users because it was
   taken before the first activation).
+
+## M10 Bid tasks and deadlines (Module 17) – done, web only
+
+Added to Phase 1 on 10 December 2026 (I83): Phase 1 now has **50 FRs**. Branch `module-17`. No LLM calls.
+
+- Built: `Task` and `Notification` entities with migration 0002 (`tasks`, `notifications`); `TaskDueDatePolicy`
+  (14-day offset, midpoint rule, OPS-5); `BidTaskGenerator` called when the closing date is confirmed and when
+  checklist items are added (FR-17.1); `TaskService` for manual tasks, assignment, due date and status along
+  Figure 3.53, every change audited (FR-17.2, FR-17.5); per-project and per-engineer views with the overdue
+  highlight (FR-17.3); `TaskDeadlineCheck` run daily inside the API by `DailyJobRunner`, which marks past-due tasks
+  Overdue and sends the in-app "due soon" and "overdue" alerts (FR-17.4); `AlertService` and W-46 with the top-bar
+  bell. Screens W-44 (project tab "Tasks" and sidebar "Tasks"), W-45, W-46.
+- Scope limit: alerts are in-app on the web only; push, mobile and email (Module 18) are not built (I83). Decisions
+  I84-I88 need team confirmation where marked.
+- Tests: `unit/test_task_rules.py` (13), `integration/test_task_api.py` (7), RBAC table and schema test updated.
+- Browser smoke run on the development project (RFP-10, DUHS): confirming the closing date created 42 tasks, one per
+  checklist item; all were overdue because RFP-10 closed on 26 Feb 2025 (I84); manual task added and assigned; a
+  generated task rescheduled, assigned and moved to In progress; per-engineer view; after a backend restart the
+  daily check marked 41 tasks Overdue and the Org Admin received 2 "assigned" alerts and 1 "due soon" alert; opening
+  an alert marked it read; all task events and the system's Overdue change are in the project timeline; the
+  Read-only user sees the list without Add/Edit. No console errors and no failed requests.
+- Screenshots: `W-44_Bid_Tasks_Deadlines.png`, `W-45_Assign_Edit_Task_Modal.png`,
+  `W-46_Notifications_Alerts_Center.png` (dev data).
+- **Phase 1 status: 47 of 50 FRs verified.** Open: FR-1.7 (timing), FR-1.6 (partial, team data), FR-17.4 (partial:
+  web in-app alerts verified, the Module 18 delivery is out of scope).

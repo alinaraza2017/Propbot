@@ -1,4 +1,4 @@
-import { Building2, FolderKanban, History, Users } from "lucide-react";
+import { Building2, CalendarClock, FolderKanban, History, Users } from "lucide-react";
 
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -8,6 +8,7 @@ import { PERMISSIONS } from "@/lib/permissions";
  */
 export const NAVIGATION_ITEMS = Object.freeze([
   { to: "/projects", label: "Projects", icon: FolderKanban, permission: PERMISSIONS.VIEW_PROJECTS },
+  { to: "/tasks", label: "Tasks", icon: CalendarClock, permission: PERMISSIONS.MANAGE_TASKS },
   {
     to: "/organisations",
     label: "Organisations",
